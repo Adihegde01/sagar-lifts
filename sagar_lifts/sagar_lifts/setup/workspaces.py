@@ -189,7 +189,7 @@ WORKSPACES = {
 
 # workspace title -> (desk icon label, icon, [report names] for the sidebar)
 DESK = {
-	"Sagar Lifts Management": ("Sagar Lifts", "building", []),
+	"Sagar Lifts Management": ("SL Management", "building", []),
 	"Sagar Lifts - Collection Lead": ("SL Collections", "hand-coins", []),
 	"Sagar Lifts - Billing": ("SL Billing", "receipt", []),
 	"Sagar Lifts - Manufacturing": ("SL Manufacturing", "factory", []),
@@ -309,8 +309,6 @@ def _owned_by_admin(doctype, name):
 
 
 def _desk_sidebar(label, workspace, icon, shortcuts, reports):
-	sb = _owned_by_admin("Workspace Sidebar", label)
-	sb.update({"title": label, "header_icon": icon, "app": "sagar_lifts", "standard": 0})
 	items = [
 		{"type": "Link", "label": "Home", "link_type": "Workspace", "link_to": workspace, "icon": "home"},
 		# tasks assigned when a Sales Order's project is created (doc_events.PROJECT_TASKS)
@@ -323,17 +321,25 @@ def _desk_sidebar(label, workspace, icon, shortcuts, reports):
 	if reports:
 		items.append({"type": "Section Break", "label": "Reports", "icon": "sheet", "indent": 1, "collapsible": 1})
 		items += [{"type": "Link", "label": r, "link_type": "Report", "link_to": r, "child": 1} for r in reports]
+
+	doctype = "Sidebar" if frappe.db.exists("DocType", "Sidebar") else "Workspace Sidebar"
+	sb = _owned_by_admin(doctype, label)
+	vals = {"title": label, "header_icon": icon, "app": "sagar_lifts", "standard": 0}
+	if doctype == "Sidebar":
+		vals["module"] = workspace
+	sb.update(vals)
 	sb.set("items", items)
 	if sb.is_new():
 		sb.name = label
 		sb.insert(set_name=label)
 	else:
 		sb.save()
-	_set_owner("Workspace Sidebar", label)
+	_set_owner(doctype, label)
 
 
 def _desk_icon(label, icon, roles, idx):
 	di = _owned_by_admin("Desktop Icon", label)
+	di.flags.ignore_links = True
 	di.update({
 		"label": label,
 		"icon": icon,
@@ -357,3 +363,9 @@ def _desk_icon(label, icon, roles, idx):
 def _set_owner(doctype, name):
 	# get_desktop_icons only loads non-standard icons Administrator owns
 	frappe.db.set_value(doctype, name, "owner", "Administrator", update_modified=False)
+
+
+def has_app_permission():
+	"""Return True if the current user holds any Sagar Lifts workspace role."""
+	allowed_roles = set(WORKSPACES) | set(SEE_ALL_WORKSPACES)
+	return bool(allowed_roles & set(frappe.get_roles()))

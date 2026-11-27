@@ -11,15 +11,19 @@ app_license = "mit"
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "sagar_lifts",
-# 		"logo": "/assets/sagar_lifts/logo.png",
-# 		"title": "sagar-lifts",
-# 		"route": "/sagar_lifts",
-# 		"has_permission": "sagar_lifts.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "sagar_lifts",
+		"logo": "/assets/sagar_lifts/images/sagar-lifts-logo.svg",
+		"title": "Sagar Lifts",
+		"route": "/app/sagar-lifts-management",
+		"has_permission": "sagar_lifts.sagar_lifts.setup.workspaces.has_app_permission",
+	}
+]
+
+code_only_modules = {
+	"sagar-lifts": ["SL Management"],
+}
 
 # Includes in <head>
 # ------------------
