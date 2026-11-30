@@ -16,7 +16,7 @@ add_to_apps_screen = [
 		"name": "sagar_lifts",
 		"logo": "/assets/sagar_lifts/images/sagar-lifts-logo.svg",
 		"title": "Sagar Lifts",
-		"route": "/app/sagar-lifts-management",
+		"route": "/desk/sl-management",
 		"has_permission": "sagar_lifts.sagar_lifts.setup.workspaces.has_app_permission",
 	}
 ]

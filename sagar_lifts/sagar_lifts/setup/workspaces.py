@@ -264,11 +264,9 @@ def setup_workspaces():
 		ws.title = title
 		ws.public = 1
 		ws.is_hidden = 0
-		# Without `app`, the workspace has no app-switcher group to slot into
-		# and never appears in the sidebar at all — confirmed live, this was
-		# the actual bug behind "must contain shortcuts": the shortcuts were
-		# always there, the workspace itself just wasn't showing up.
 		ws.app = "sagar_lifts"
+		if frappe.db.exists("Module Def", title):
+			frappe.db.set_value("Module Def", title, "app_name", "sagar_lifts", update_modified=False)
 		if not ws.sequence_id:
 			ws.sequence_id = idx + 1
 

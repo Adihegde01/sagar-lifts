@@ -1,0 +1,119 @@
+{
+ "app": "sagar_lifts",
+ "creation": "2026-11-26 21:32:20.316972",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "building",
+   "link_to": "Sagar Lifts Management",
+   "link_type": "Workspace",
+   "title": "SL Management"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "briefcase",
+   "link_to": "Sagar Lifts - Sales Admin",
+   "link_type": "Workspace",
+   "title": "SL Sales"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "clipboard-check",
+   "link_to": "Sagar Lifts - Sales Supervisor",
+   "link_type": "Workspace",
+   "title": "SL Sales Supervisor"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "handshake",
+   "link_to": "Sagar Lifts - Sales Senior",
+   "link_type": "Workspace",
+   "title": "SL Sales Senior"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "phone",
+   "link_to": "Sagar Lifts - Calling",
+   "link_type": "Workspace",
+   "title": "SL Calling"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "map-pin",
+   "link_to": "Sagar Lifts - Scouting",
+   "link_type": "Workspace",
+   "title": "SL Scouting"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "receipt",
+   "link_to": "Sagar Lifts - Billing",
+   "link_type": "Workspace",
+   "title": "SL Billing"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "hand-coins",
+   "link_to": "Sagar Lifts - Collection Lead",
+   "link_type": "Workspace",
+   "title": "SL Collections"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "phone-call",
+   "link_to": "Sagar Lifts - Accounts Caller",
+   "link_type": "Workspace",
+   "title": "SL Accounts Calling"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "wrench",
+   "link_to": "Sagar Lifts - Service Manager",
+   "link_type": "Workspace",
+   "title": "SL Service"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "factory",
+   "link_to": "Sagar Lifts - Manufacturing",
+   "link_type": "Workspace",
+   "title": "SL Manufacturing"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "package",
+   "link_to": "Sagar Lifts - Stores",
+   "link_type": "Workspace",
+   "title": "SL Stores"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "truck",
+   "link_to": "Sagar Lifts - Dispatch",
+   "link_type": "Workspace",
+   "title": "SL Dispatch"
+  }
+ ],
+ "modified": "2026-11-26 21:32:20.828620",
+ "modified_by": "Administrator",
+ "name": "sagar_lifts",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
