@@ -454,6 +454,47 @@ CUSTOM_FIELDS = {
 			"options": "SL Quotation Request",
 			"insert_after": "party_name",
 		},
+		{
+			"fieldname": "sl_quotation_follow_up_section",
+			"label": "Caller Follow Up",
+			"fieldtype": "Section Break",
+			"insert_after": "quotation_request",
+		},
+		{
+			"fieldname": "assigned_caller",
+			"label": "Assigned Caller",
+			"fieldtype": "Link",
+			"options": "User",
+			"allow_on_submit": 1,
+			"insert_after": "sl_quotation_follow_up_section",
+		},
+		{
+			"fieldname": "follow_up_status",
+			"label": "Follow Up Status",
+			"fieldtype": "Select",
+			"options": "\nPending\nIn Progress\nFollowed Up\nClosed",
+			"allow_on_submit": 1,
+			"insert_after": "assigned_caller",
+		},
+		{
+			"fieldname": "sl_quotation_follow_up_col",
+			"fieldtype": "Column Break",
+			"insert_after": "follow_up_status",
+		},
+		{
+			"fieldname": "next_follow_up_date",
+			"label": "Next Follow Up Date",
+			"fieldtype": "Date",
+			"allow_on_submit": 1,
+			"insert_after": "sl_quotation_follow_up_col",
+		},
+		{
+			"fieldname": "follow_up_remarks",
+			"label": "Follow Up Remarks",
+			"fieldtype": "Small Text",
+			"allow_on_submit": 1,
+			"insert_after": "next_follow_up_date",
+		},
 	],
 }
 

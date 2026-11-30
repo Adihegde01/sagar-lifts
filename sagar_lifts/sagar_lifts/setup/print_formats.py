@@ -288,10 +288,123 @@ INVOICE_HTML = """
 </div>
 """
 
+QUOTATION_HTML = """
+<style>
+	.slq { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; color: #000; line-height: 1.4; }
+	.slq th, .slq td { color: #000 !important; background: none !important; padding: 4px 6px !important; vertical-align: top !important; }
+	.slq table { width: 100%; border-collapse: collapse; }
+	.slq .c { text-align: center; } .slq .r { text-align: right; } .slq .b { font-weight: bold; }
+	.slq .grid td, .slq .grid th { border: 1px solid #000; }
+	.slq .grid th { font-weight: bold; text-align: center; font-size: 12px; }
+	.slq .tot td { border-top: 1px solid #000; }
+	.slq .grand td { font-size: 13.5px; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; }
+</style>
+{% set gstin = frappe.db.get_value("Company", doc.company, "tax_id") or "27AERFS4394C1ZK" %}
+{% set qr = frappe.db.get_value("SL Quotation Request", doc.get("quotation_request"), ["site_name", "site_city", "site_address"], as_dict=1) if doc.get("quotation_request") else None %}
+{% set words = frappe.utils.money_in_words(doc.rounded_total or doc.grand_total, doc.currency) | replace("INR ", "") | replace(" only.", "") %}
+<div class="slq">
+	<div class="c" style="border: 1.5px solid #000; padding: 10px 8px;">
+		<div style="font-size: 28px; font-weight: bold; letter-spacing: 3px;">SAGAR LIFTS</div>
+		<div class="b">111, Veena Industrial Estate, Near Monginis Factory, Off Link Road, Andheri (W), Mumbai - 400 053.</div>
+		<div class="b">Mobile : 9223515783 / 9223501198 &nbsp;|&nbsp; GSTIN : {{ gstin }}</div>
+	</div>
+	<div class="c b" style="border: 1px solid #000; border-top: 0; font-size: 15px; padding: 4px; letter-spacing: 2px;">QUOTATION</div>
+
+	<table class="grid" style="margin-top: 6px;">
+		<tr>
+			<td style="width: 60%;" rowspan="3">
+				<div style="font-size: 11px; color: #444;">To,</div>
+				<div class="b" style="font-size: 13.5px;">{{ doc.customer_name or doc.party_name }}</div>
+				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
+				{% if qr and (qr.site_name or qr.site_city) %}
+				<div style="margin-top: 4px;"><span class="b">Site :</span> {{ [qr.site_name, qr.site_city] | select | join(", ") }}</div>
+				{% endif %}
+				{% if doc.contact_display %}<div><span class="b">Attn :</span> {{ doc.contact_display }}{% if doc.contact_mobile %} ({{ doc.contact_mobile }}){% endif %}</div>{% endif %}
+			</td>
+			<td style="width: 40%;"><span class="b">Quotation No :</span> {{ doc.name }}</td>
+		</tr>
+		<tr>
+			<td><span class="b">Date :</span> {{ frappe.utils.formatdate(doc.transaction_date, "dd.MM.yyyy") }}</td>
+		</tr>
+		<tr>
+			<td><span class="b">Valid Till :</span> {{ frappe.utils.formatdate(doc.valid_till, "dd.MM.yyyy") if doc.valid_till else "-" }}</td>
+		</tr>
+	</table>
+
+	<table class="grid" style="margin-top: 8px;">
+		<tr>
+			<th style="width: 6%;">Sr.</th>
+			<th>Description</th>
+			<th style="width: 11%;">HSN/SAC</th>
+			<th style="width: 8%;">Qty</th>
+			<th style="width: 8%;">Unit</th>
+			<th style="width: 13%;">Rate</th>
+			<th style="width: 14%;">Amount</th>
+		</tr>
+		{% for row in doc.items %}
+		<tr>
+			<td class="c">{{ row.idx }}</td>
+			<td>
+				<div class="b">{{ row.item_name }}</div>
+				{% if row.description and (row.description | striptags | trim) != row.item_name %}
+				<div style="font-size: 11.5px;">{{ row.description | striptags }}</div>
+				{% endif %}
+			</td>
+			<td class="c">{{ row.get("gst_hsn_code") or "" }}</td>
+			<td class="c">{{ "%g" | format(row.qty) }}</td>
+			<td class="c">{{ row.uom }}</td>
+			<td class="r">{{ frappe.utils.fmt_money(row.rate, 2, doc.currency) }}</td>
+			<td class="r">{{ frappe.utils.fmt_money(row.amount, 2, doc.currency) }}</td>
+		</tr>
+		{% endfor %}
+		<tr class="tot">
+			<td colspan="6" class="r b">Net Total</td>
+			<td class="r b">{{ frappe.utils.fmt_money(doc.net_total, 2, doc.currency) }}</td>
+		</tr>
+		{% for t in doc.taxes | selectattr("tax_amount") %}
+		<tr>
+			<td colspan="6" class="r">Add {{ t.description }} @ {{ "%g" | format(t.rate) }}%</td>
+			<td class="r">{{ frappe.utils.fmt_money(t.tax_amount, 2, doc.currency) }}</td>
+		</tr>
+		{% endfor %}
+		<tr class="grand">
+			<td colspan="6" class="r b">Grand Total</td>
+			<td class="r b">{{ frappe.utils.fmt_money(doc.rounded_total or doc.grand_total, 2, doc.currency) }}</td>
+		</tr>
+		<tr>
+			<td colspan="7" class="b">Amount in Words : {{ words }} Only</td>
+		</tr>
+	</table>
+
+	{% if doc.terms %}
+	<div style="margin-top: 8px; border: 1px solid #000; padding: 6px 8px;">
+		<div class="b" style="margin-bottom: 3px;">Terms &amp; Conditions :</div>
+		<div>{{ doc.terms }}</div>
+	</div>
+	{% endif %}
+
+	<table style="margin-top: 14px;">
+		<tr>
+			<td style="width: 60%; font-size: 11.5px;">
+				<div class="b">Bank Details :</div>
+				<div>Bank : Kotak Mahindra Bank, Andheri West | A/c : 0346148312 | IFSC : KKBK0000962</div>
+				<div>PAN : {{ gstin[2:12] }} | MSME : UDYAM-MH-19-0127149</div>
+			</td>
+			<td class="r" style="width: 40%;">
+				<div class="b">FOR M/S SAGAR LIFTS</div>
+				<div style="height: 48px;"></div>
+				<div class="b">Authorised Signatory</div>
+			</td>
+		</tr>
+	</table>
+</div>
+"""
+
 PRINT_FORMATS = {
 	"Sagar Lifts Delivery Challan": ("Delivery Note", CHALLAN_HTML),
 	"Sagar Lifts Purchase Order": ("Purchase Order", PO_HTML),
 	"Sagar Lifts Invoice": ("Sales Invoice", INVOICE_HTML),
+	"Sagar Lifts Quotation": ("Quotation", QUOTATION_HTML),
 }
 
 

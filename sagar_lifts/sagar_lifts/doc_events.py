@@ -576,3 +576,162 @@ def quotation_mark_request_generated(doc, method=None):
 	})
 	if doc.quotation_to == "Lead" and doc.party_name:
 		frappe.db.set_value("Lead", doc.party_name, "quotation_number", doc.name)
+
+
+def quotation_ensure_taxes_and_caller(doc, method=None):
+	"""Ensure Quotation calculates taxes (defaulting Output GST In-state - SL if unset)
+	and inherits assigned_caller from its SL Quotation Request or Lead."""
+	if not doc.get("taxes_and_charges") and not doc.get("taxes"):
+		default_template = frappe.db.get_value(
+			"Sales Taxes and Charges Template",
+			{"company": doc.company, "is_default": 1, "disabled": 0},
+			"name",
+		) or (
+			"Output GST In-state - SL"
+			if frappe.db.exists("Sales Taxes and Charges Template", "Output GST In-state - SL")
+			else None
+		)
+		if default_template:
+			doc.taxes_and_charges = default_template
+
+	if doc.get("taxes_and_charges") and not doc.get("taxes"):
+		doc.set_taxes()
+
+	if doc.get("items"):
+		doc.run_method("calculate_taxes_and_totals")
+
+	if not doc.get("assigned_caller"):
+		caller = None
+		if doc.get("quotation_request"):
+			caller = frappe.db.get_value("SL Quotation Request", doc.quotation_request, "caller_name")
+		if not caller and doc.quotation_to == "Lead" and doc.party_name:
+			caller = frappe.db.get_value("Lead", doc.party_name, "assigned_caller")
+		if caller:
+			doc.assigned_caller = caller
+
+
+def lead_log_call_comment(doc, method=None):
+	"""Append a Comment to the Lead timeline whenever caller_remarks changes directly on save."""
+	if doc.flags.get("skip_call_comment"):
+		return
+	if doc.has_value_changed("caller_remarks") and (doc.get("caller_remarks") or "").strip():
+		call_no = doc.get("follow_up_count") or 1
+		user_name = frappe.utils.get_fullname(frappe.session.user)
+		next_fu = (
+			f"<br><b>Next Follow Up:</b> {frappe.utils.formatdate(doc.next_follow_up_date)}"
+			if doc.get("next_follow_up_date")
+			else ""
+		)
+		doc.add_comment(
+			"Comment",
+			f"<b>Call #{call_no}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+			f"{frappe.utils.escape_html(doc.caller_remarks)}{next_fu}",
+		)
+
+
+@frappe.whitelist()
+def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
+	"""Record a completed call on a Lead, increment follow_up_count, and append a timeline Comment."""
+	frappe.has_permission("Lead", "write", lead, throw=True)
+	if not (notes or "").strip():
+		frappe.throw(_("Please enter call notes."))
+
+	doc = frappe.get_doc("Lead", lead)
+	call_no = (doc.get("follow_up_count") or 0) + 1
+	doc.follow_up_count = call_no
+	if not doc.get("first_call_date"):
+		doc.first_call_date = today()
+	doc.last_follow_up_date = today()
+	if next_follow_up_date:
+		doc.next_follow_up_date = next_follow_up_date
+	if lead_quality:
+		doc.lead_quality = lead_quality
+	doc.caller_remarks = notes.strip()
+	doc.flags.skip_call_comment = True
+	doc.save()
+
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	next_fu = (
+		f"<br><b>Next Follow Up:</b> {frappe.utils.formatdate(next_follow_up_date)}"
+		if next_follow_up_date
+		else ""
+	)
+	doc.add_comment(
+		"Comment",
+		f"<b>Call #{call_no}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
+	)
+	return {"follow_up_count": call_no}
+
+
+@frappe.whitelist()
+def assign_quotation_caller(quotation, caller, next_follow_up_date=None, instructions=None):
+	"""Assign a Quotation to an SL Caller for follow-up, create a ToDo, and add a Comment."""
+	frappe.has_permission("Quotation", "write", quotation, throw=True)
+	if not caller:
+		frappe.throw(_("Please select a Caller."))
+
+	updates = {
+		"assigned_caller": caller,
+		"follow_up_status": "Pending",
+	}
+	if next_follow_up_date:
+		updates["next_follow_up_date"] = next_follow_up_date
+	if instructions:
+		updates["follow_up_remarks"] = instructions.strip()
+	frappe.db.set_value("Quotation", quotation, updates)
+
+	# Create ToDo for the caller if not already open for this Quotation
+	if not frappe.db.exists("ToDo", {
+		"reference_type": "Quotation",
+		"reference_name": quotation,
+		"allocated_to": caller,
+		"status": "Open",
+	}):
+		frappe.get_doc({
+			"doctype": "ToDo",
+			"allocated_to": caller,
+			"reference_type": "Quotation",
+			"reference_name": quotation,
+			"date": next_follow_up_date or today(),
+			"description": instructions or f"Follow up on Quotation {quotation}",
+		}).insert(ignore_permissions=True)
+
+	caller_name = frappe.utils.get_fullname(caller)
+	doc = frappe.get_doc("Quotation", quotation)
+	extra = f"<br>{frappe.utils.escape_html(instructions.strip())}" if instructions else ""
+	doc.add_comment(
+		"Comment",
+		f"<b>Follow-up assigned to {frappe.utils.escape_html(caller_name)}</b>"
+		+ (f" (Due: {frappe.utils.formatdate(next_follow_up_date)})" if next_follow_up_date else "")
+		+ extra,
+	)
+
+
+@frappe.whitelist()
+def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_up_date=None):
+	"""Log a caller follow-up note on a Quotation and append it to the Quotation's comments chain."""
+	frappe.has_permission("Quotation", "write", quotation, throw=True)
+	if not (notes or "").strip():
+		frappe.throw(_("Please enter follow-up notes."))
+
+	updates = {"follow_up_remarks": notes.strip()}
+	if follow_up_status:
+		updates["follow_up_status"] = follow_up_status
+	if next_follow_up_date:
+		updates["next_follow_up_date"] = next_follow_up_date
+	frappe.db.set_value("Quotation", quotation, updates)
+
+	doc = frappe.get_doc("Quotation", quotation)
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	status_txt = f" [{frappe.utils.escape_html(follow_up_status)}]" if follow_up_status else ""
+	next_fu = (
+		f"<br><b>Next Follow Up:</b> {frappe.utils.formatdate(next_follow_up_date)}"
+		if next_follow_up_date
+		else ""
+	)
+	doc.add_comment(
+		"Comment",
+		f"<b>Quotation Follow-up{status_txt}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
+	)

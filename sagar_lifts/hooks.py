@@ -50,6 +50,7 @@ code_only_modules = {
 # doctype_js = {"doctype" : "public/js/doctype.js"}
 doctype_js = {
 	"Lead": "public/js/lead.js",
+	"Quotation": "public/js/quotation.js",
 	"Sales Order": "public/js/sales_order.js",
 	"Sales Invoice": "public/js/sales_invoice.js",
 	"Delivery Note": "public/js/delivery_note.js",
@@ -201,7 +202,11 @@ has_permission = {
 # }
 
 doc_events = {
+	"Lead": {
+		"on_update": "sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
+	},
 	"Quotation": {
+		"validate": "sagar_lifts.sagar_lifts.doc_events.quotation_ensure_taxes_and_caller",
 		"on_submit": "sagar_lifts.sagar_lifts.doc_events.quotation_mark_request_generated",
 	},
 	"Sales Order": {

@@ -6,8 +6,66 @@ const SL_LEAD_CALLER_HIDE = ["Customer", "Opportunity", "Quotation", "Prospect"]
 const SL_LEAD_PRIVILEGED = ["SL Admin", "SL Sales Admin", "SL Sales Senior", "SL Sales Supervisor", "System Manager"];
 
 frappe.ui.form.on("Lead", {
+	setup(frm) {
+		frm.set_query("assigned_caller", () => ({
+			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+			filters: { role: "SL Caller" },
+		}));
+		frm.set_query("assigned_senior", () => ({
+			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+			filters: { role: "SL Sales Senior" },
+		}));
+	},
 	refresh(frm) {
 		if (frm.is_new()) return;
+
+		if (frm.perm?.[0]?.write) {
+			frm.add_custom_button(__("Log Call"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Log Call"),
+					fields: [
+						{
+							fieldname: "notes",
+							label: __("Call Notes / Outcome"),
+							fieldtype: "Small Text",
+							reqd: 1,
+						},
+						{
+							fieldname: "next_follow_up_date",
+							label: __("Next Follow Up Date"),
+							fieldtype: "Date",
+							default: frm.doc.next_follow_up_date || "",
+						},
+						{
+							fieldname: "lead_quality",
+							label: __("Lead Quality"),
+							fieldtype: "Select",
+							options: "\nA Hot\nB Good\nC Average\nD Weak",
+							default: frm.doc.lead_quality || "",
+						},
+					],
+					primary_action_label: __("Save Call Log"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.log_lead_call",
+							args: {
+								lead: frm.doc.name,
+								notes: values.notes,
+								next_follow_up_date: values.next_follow_up_date,
+								lead_quality: values.lead_quality,
+							},
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Call logged to comments chain"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			});
+		}
 
 		if (frappe.model.can_create("SL Quotation Request")) {
 			frm.add_custom_button(

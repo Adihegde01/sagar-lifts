@@ -59,8 +59,8 @@ CORE_DOCTYPE_GRID = {
 		# 2.2 MUST: only Sales Admin generates a Quotation
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales Senior": dict(read=1),
-		# notified "Quotation ready — share with developer"
-		"SL Caller": dict(read=1),
+		# notified "Quotation ready — share with developer"; updates follow-up notes
+		"SL Caller": dict(read=1, write=1),
 		# Guide, Section 2.2 MUST / Section 9 NEVER: "Sales Admin must be the
 		# only person who can generate a Quotation." SL Sales gets read-only.
 		"SL Sales": dict(read=1),
@@ -90,7 +90,7 @@ CORE_DOCTYPE_GRID = {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales": dict(read=1, write=1, create=1, submit=1),
-		"SL Sales Supervisor": dict(read=1),
+		"SL Sales Supervisor": dict(read=1, write=1, create=1, submit=1, cancel=1),
 		"SL Sales Senior": dict(read=1),
 		"SL Caller": dict(read=1, write=1, create=1, submit=1),
 		"SL Scouter": dict(read=1, write=1, create=1, submit=1),
@@ -261,6 +261,17 @@ BASELINE_MASTER_GRID = {
 	# Same class of gap on the buying side — Purchase Order/Purchase Invoice
 	# resolve the supplier's payable account the same way.
 	"Supplier": {role: dict(read=1) for role in ALL_SL_ROLES},
+	# Needed by Sales Admin (and other SL roles) when making Quotations /
+	# Sales Orders / Invoices: company defaults, price lists, tax templates,
+	# cost centers, warehouses, and T&Cs.
+	"Company": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Cost Center": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Price List": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Item Price": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Sales Taxes and Charges Template": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Tax Category": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Terms and Conditions": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Warehouse": {role: dict(read=1) for role in ALL_SL_ROLES},
 }
 
 _PERM_FIELDS = ("read", "write", "create", "delete", "submit", "cancel", "if_owner")
