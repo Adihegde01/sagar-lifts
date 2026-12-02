@@ -367,3 +367,25 @@ def has_app_permission():
 	"""Return True if the current user holds any Sagar Lifts workspace role."""
 	allowed_roles = set(WORKSPACES) | set(SEE_ALL_WORKSPACES)
 	return bool(allowed_roles & set(frappe.get_roles()))
+
+
+def sync_after_migrate():
+	"""Ensure role permissions, CRM fields, print formats, and the standard Dock stay active after migrate."""
+	from sagar_lifts.sagar_lifts.setup.print_formats import setup_print_formats
+	from sagar_lifts.sagar_lifts.setup.role_permissions import setup_role_permissions
+	from sagar_lifts.sagar_lifts.setup.sales_module_crm import setup_sales_module_crm_fields
+
+	setup_role_permissions()
+	setup_sales_module_crm_fields()
+	setup_print_formats()
+
+	# Drop any stale site-level (standard=0) Dock override for sagar_lifts so the
+	# shipped role-gated Workspace Dock (sagar_lifts/dock/sagar_lifts/sagar_lifts.json) applies.
+	stale_docks = frappe.get_all(
+		"Dock", filters={"app": "sagar_lifts", "standard": 0, "user": ""}, pluck="name"
+	)
+	for name in stale_docks:
+		frappe.delete_doc("Dock", name, ignore_permissions=True, force=True)
+
+	frappe.cache.delete_key("dock_layers")
+	frappe.cache.delete_key("bootinfo")

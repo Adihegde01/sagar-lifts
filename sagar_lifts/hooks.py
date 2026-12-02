@@ -132,6 +132,10 @@ after_install = [
 	"sagar_lifts.sagar_lifts.setup.sales_module_reports.setup_sales_module_reports",
 ]
 
+after_migrate = [
+	"sagar_lifts.sagar_lifts.setup.workspaces.sync_after_migrate",
+]
+
 # Uninstallation
 # ------------
 
