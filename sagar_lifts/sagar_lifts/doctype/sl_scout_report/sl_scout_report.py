@@ -25,10 +25,30 @@ class SLScoutReport(Document):
 			frappe.db.set_value("Lead", lead, "scout_report_reference", self.name)
 		else:
 			lead = frappe.get_doc({"doctype": "Lead", **self.lead_values()}).insert(ignore_permissions=True).name
+			self._create_lead_address(lead)
 			frappe.msgprint(
 				frappe._("Lead {0} created").format(frappe.utils.get_link_to_form("Lead", lead)), alert=True
 			)
 		self.db_set({"lead_created": 1, "lead_reference": lead})
+
+	def _create_lead_address(self, lead):
+		if not (self.site_address_line_1 and self.site_city):
+			return
+		frappe.get_doc({
+			"doctype": "Address",
+			"address_title": self.site_name or self.developer_builder_name or lead,
+			"address_type": "Billing",
+			"address_line1": self.site_address_line_1,
+			"address_line2": self.site_address_line_2,
+			"city": self.site_city,
+			"state": self.get("site_state"),
+			"pincode": self.site_pin_code,
+			"country": self.get("site_country") or "India",
+			"gstin": self.get("gstin"),
+			"gst_category": self.get("gst_category") or "Unregistered",
+			"is_primary_address": 1,
+			"links": [{"link_doctype": "Lead", "link_name": lead}],
+		}).insert(ignore_permissions=True)
 
 	def before_update_after_submit(self):
 		if self.has_value_changed("assigned_to_caller") and self.assigned_to_caller and not self.assignment_date:

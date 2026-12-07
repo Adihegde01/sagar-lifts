@@ -16,10 +16,14 @@
   "area_location_scouted",
   "sb_site_details",
   "site_name",
+  "gstin",
+  "gst_category",
+  "site_pin_code",
   "site_address_line_1",
   "site_address_line_2",
   "site_city",
-  "site_pin_code",
+  "site_state",
+  "site_country",
   "nearest_landmark",
   "cb_site_details",
   "site_type",
@@ -152,26 +156,55 @@
    "reqd": 1
   },
   {
+   "fieldname": "gstin",
+   "label": "GSTIN / UIN",
+   "fieldtype": "Data",
+   "description": "Autofill party information by entering their GSTIN"
+  },
+  {
+   "fieldname": "gst_category",
+   "label": "GST Category",
+   "fieldtype": "Select",
+   "options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
+   "default": "Unregistered",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_pin_code",
+   "label": "Postal Code",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
    "fieldname": "site_address_line_1",
-   "label": "Site Address Line 1",
+   "label": "Address Line 1",
    "fieldtype": "Data",
    "reqd": 1
   },
   {
    "fieldname": "site_address_line_2",
-   "label": "Site Address Line 2",
+   "label": "Address Line 2",
    "fieldtype": "Data"
   },
   {
    "fieldname": "site_city",
-   "label": "Site City",
+   "label": "City/Town",
    "fieldtype": "Data",
    "reqd": 1
   },
   {
-   "fieldname": "site_pin_code",
-   "label": "Site PIN Code",
-   "fieldtype": "Data"
+   "fieldname": "site_state",
+   "label": "State/Province",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_country",
+   "label": "Country",
+   "fieldtype": "Link",
+   "options": "Country",
+   "default": "India",
+   "reqd": 1
   },
   {
    "fieldname": "nearest_landmark",
