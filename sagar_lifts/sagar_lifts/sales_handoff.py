@@ -55,7 +55,7 @@ def fill_from_crm(so, quotation):
 			"developer_email": ld.email_id,
 			"site_name": ld.site_name,
 			"gstin": ld.gstin,
-			"gst_category": ld.gst_category or "Unregistered",
+			"site_gst_category": ld.gst_category or "Unregistered",
 			"site_pin_code": ld.site_pin_code,
 			"site_address_line_1": ld.site_address_line_1,
 			"site_address_line_2": ld.site_address_line_2,
@@ -68,7 +68,7 @@ def fill_from_crm(so, quotation):
 			sr = frappe.get_doc("SL Scout Report", ld.scout_report_reference)
 			values.update({
 				"gstin": values.get("gstin") or sr.get("gstin"),
-				"gst_category": values.get("gst_category") or sr.get("gst_category") or "Unregistered",
+				"site_gst_category": values.get("site_gst_category") or sr.get("gst_category") or "Unregistered",
 				"site_address_line_1": values.get("site_address_line_1") or sr.site_address_line_1,
 				"site_address_line_2": values.get("site_address_line_2") or sr.site_address_line_2,
 				"site_pin_code": values.get("site_pin_code") or sr.site_pin_code,

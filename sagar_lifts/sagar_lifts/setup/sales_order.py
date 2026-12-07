@@ -382,7 +382,7 @@ CUSTOM_FIELDS = {
 			"insert_after": "site_name",
 		},
 		{
-			"fieldname": "gst_category",
+			"fieldname": "site_gst_category",
 			"label": "GST Category",
 			"fieldtype": "Select",
 			"options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
@@ -395,7 +395,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Data",
 			"reqd": 0,
 			"mandatory_depends_on": "eval:doc.docstatus==0",
-			"insert_after": "gst_category",
+			"insert_after": "site_gst_category",
 		},
 		{
 			"fieldname": "site_address_line_1",
@@ -1415,7 +1415,7 @@ FIELD_LENGTHS = {
 	"developer_contact_number": 20,
 	"developer_gstin": 15,
 	"gstin": 20,
-	"gst_category": 40,
+	"site_gst_category": 40,
 	"site_engineer_number": 20,
 	"site_pin_code": 10,
 	"site_state": 50,
