@@ -130,10 +130,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "site_state",
 		},
 		{
+			"fieldname": "sl_site_requirement_col",
+			"fieldtype": "Column Break",
+			"insert_after": "site_country",
+		},
+		{
 			"fieldname": "proposed_building_height_floors",
 			"label": "Proposed Building Height (floors)",
 			"fieldtype": "Int",
-			"insert_after": "site_country",
+			"insert_after": "sl_site_requirement_col",
 		},
 		{
 			"fieldname": "estimated_lifts_required",
@@ -142,15 +147,10 @@ CUSTOM_FIELDS = {
 			"insert_after": "proposed_building_height_floors",
 		},
 		{
-			"fieldname": "sl_site_requirement_col",
-			"fieldtype": "Column Break",
-			"insert_after": "estimated_lifts_required",
-		},
-		{
 			"fieldname": "estimated_height_m",
 			"label": "Estimated Height (m)",
 			"fieldtype": "Float",
-			"insert_after": "sl_site_requirement_col",
+			"insert_after": "estimated_lifts_required",
 		},
 		{
 			"fieldname": "estimated_contract_value",
