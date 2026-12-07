@@ -518,8 +518,12 @@ def setup_sales_module_crm_fields():
 
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 
-	# Place "Sagar Lifts Sales" as the 1st tab on Lead, followed by "Details" and standard tabs.
+	# Place "Sagar Lifts Sales" as the 1st tab on Lead (with Status right under Customer Name),
+	# followed by "Details" and standard tabs.
 	sl_lead_fields = [f["fieldname"] for f in CUSTOM_FIELDS["Lead"]]
+	if "status" not in sl_lead_fields:
+		idx = sl_lead_fields.index("customer_name") + 1
+		sl_lead_fields.insert(idx, "status")
 	std_lead_fields = [
 		f.fieldname
 		for f in frappe.get_meta("Lead", cached=False).fields
