@@ -371,15 +371,24 @@ def has_app_permission():
 
 def sync_after_migrate():
 	"""Ensure role permissions, CRM fields, print formats, and the standard Dock stay active after migrate."""
+	from sagar_lifts.sagar_lifts.setup.notifications import setup_notifications
 	from sagar_lifts.sagar_lifts.setup.print_formats import setup_print_formats
 	from sagar_lifts.sagar_lifts.setup.role_permissions import setup_role_permissions
 	from sagar_lifts.sagar_lifts.setup.sales_module_crm import setup_sales_module_crm_fields
+	from sagar_lifts.sagar_lifts.setup.sales_module_notifications import setup_sales_module_notifications
 	from sagar_lifts.sagar_lifts.setup.sales_order import setup_sales_order_customization
 
 	setup_role_permissions()
 	setup_sales_module_crm_fields()
 	setup_sales_order_customization()
 	setup_print_formats()
+	setup_notifications()
+	setup_sales_module_notifications()
+
+	# Ensure every enabled Notification also creates an in-app System Notification.
+	frappe.db.sql(
+		"UPDATE `tabNotification` SET send_system_notification = 1 WHERE enabled = 1 AND channel != 'System Notification'"
+	)
 
 	# Drop any stale site-level (standard=0) Dock override for sagar_lifts so the
 	# shipped role-gated Workspace Dock (sagar_lifts/dock/sagar_lifts/sagar_lifts.json) applies.
