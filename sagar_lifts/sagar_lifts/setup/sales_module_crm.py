@@ -16,7 +16,7 @@ CUSTOM_FIELDS = {
 			"fieldname": "sl_sales_tab",
 			"label": "Sagar Lifts Sales",
 			"fieldtype": "Tab Break",
-			"insert_after": "notes",
+			"insert_after": "",
 		},
 		# --- Lead Tracking ------------------------------------------------
 		{
@@ -223,13 +223,19 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Small Text",
 			"insert_after": "caller_remarks",
 		},
+		{
+			"fieldname": "sl_details_tab",
+			"label": "Details",
+			"fieldtype": "Tab Break",
+			"insert_after": "senior_remarks",
+		},
 	],
 	"Opportunity": [
 		{
 			"fieldname": "sl_sales_tab",
 			"label": "Sagar Lifts Sales",
 			"fieldtype": "Tab Break",
-			"insert_after": "notes",
+			"insert_after": "",
 		},
 		# --- Quotation & Site -----------------------------------------------
 		{
@@ -500,9 +506,30 @@ CUSTOM_FIELDS = {
 
 
 def setup_sales_module_crm_fields():
+	import json
+
 	import frappe
 
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
+
+	# Place "Sagar Lifts Sales" as the 1st tab on Lead, followed by "Details" and standard tabs.
+	sl_lead_fields = [f["fieldname"] for f in CUSTOM_FIELDS["Lead"]]
+	std_lead_fields = [
+		f.fieldname
+		for f in frappe.get_meta("Lead", cached=False).fields
+		if f.fieldname not in sl_lead_fields
+	]
+	frappe.make_property_setter(
+		{
+			"doctype": "Lead",
+			"doctype_or_field": "DocType",
+			"property": "field_order",
+			"value": json.dumps(sl_lead_fields + std_lead_fields),
+			"property_type": "Text",
+		},
+		is_system_generated=True,
+	)
+
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")
 	frappe.clear_cache(doctype="Quotation")
