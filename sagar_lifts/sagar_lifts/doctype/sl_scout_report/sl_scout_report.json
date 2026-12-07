@@ -166,8 +166,7 @@
    "label": "GST Category",
    "fieldtype": "Select",
    "options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
-   "default": "Unregistered",
-   "reqd": 1
+   "default": "Unregistered"
   },
   {
    "fieldname": "site_pin_code",
