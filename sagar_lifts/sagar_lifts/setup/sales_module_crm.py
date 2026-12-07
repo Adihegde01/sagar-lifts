@@ -26,11 +26,17 @@ CUSTOM_FIELDS = {
 			"insert_after": "sl_sales_tab",
 		},
 		{
+			"fieldname": "customer_name",
+			"label": "Customer Name",
+			"fieldtype": "Data",
+			"insert_after": "sl_lead_tracking_section",
+		},
+		{
 			"fieldname": "scout_report_reference",
 			"label": "Scout Report Reference",
 			"fieldtype": "Link",
 			"options": "SL Scout Report",
-			"insert_after": "sl_lead_tracking_section",
+			"insert_after": "customer_name",
 		},
 		{
 			"fieldname": "assigned_caller",

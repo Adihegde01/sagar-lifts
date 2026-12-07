@@ -71,6 +71,7 @@ class SLScoutReport(Document):
 		# "A — Hot Lead" -> "A Hot" (Lead's Lead Quality options)
 		grade, _, label = (self.lead_quality_rating or "").partition(" — ")
 		return {
+			"customer_name": self.developer_builder_name,
 			"company_name": self.developer_builder_name,
 			"first_name": self.decision_maker_name or self.developer_builder_name,
 			"mobile_no": self.decision_maker_contact or self.site_supervisor_contact,
