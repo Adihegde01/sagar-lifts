@@ -279,6 +279,7 @@ CUSTOM_FIELDS = {
 			"fieldname": "sl_details_tab",
 			"label": "Details",
 			"fieldtype": "Tab Break",
+			"hidden": 1,
 			"insert_after": "senior_remarks",
 		},
 	],
