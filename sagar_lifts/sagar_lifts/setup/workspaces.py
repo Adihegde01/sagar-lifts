@@ -374,9 +374,11 @@ def sync_after_migrate():
 	from sagar_lifts.sagar_lifts.setup.print_formats import setup_print_formats
 	from sagar_lifts.sagar_lifts.setup.role_permissions import setup_role_permissions
 	from sagar_lifts.sagar_lifts.setup.sales_module_crm import setup_sales_module_crm_fields
+	from sagar_lifts.sagar_lifts.setup.sales_order import setup_sales_order_customization
 
 	setup_role_permissions()
 	setup_sales_module_crm_fields()
+	setup_sales_order_customization()
 	setup_print_formats()
 
 	# Drop any stale site-level (standard=0) Dock override for sagar_lifts so the

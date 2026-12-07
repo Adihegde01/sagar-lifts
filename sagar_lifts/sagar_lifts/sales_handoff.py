@@ -42,7 +42,9 @@ def fill_from_crm(so, quotation):
 	if lead:
 		ld = frappe.db.get_value(
 			"Lead", lead,
-			["company_name", "lead_name", "mobile_no", "email_id", "city", "site_name", "site_city",
+			["company_name", "lead_name", "mobile_no", "email_id", "city", "site_name",
+			 "gstin", "gst_category", "site_pin_code", "site_address_line_1",
+			 "site_address_line_2", "site_city", "site_state", "site_country",
 			 "estimated_height_m", "scout_report_reference"],
 			as_dict=True,
 		)
@@ -52,16 +54,27 @@ def fill_from_crm(so, quotation):
 			"developer_contact_number": ld.mobile_no,
 			"developer_email": ld.email_id,
 			"site_name": ld.site_name,
+			"gstin": ld.gstin,
+			"gst_category": ld.gst_category or "Unregistered",
+			"site_pin_code": ld.site_pin_code,
+			"site_address_line_1": ld.site_address_line_1,
+			"site_address_line_2": ld.site_address_line_2,
 			"site_city": ld.site_city or ld.city,
+			"site_state": ld.site_state,
+			"site_country": ld.site_country or "India",
 			"lift_height": ld.estimated_height_m,
 		})
 		if ld.scout_report_reference:
 			sr = frappe.get_doc("SL Scout Report", ld.scout_report_reference)
 			values.update({
-				"site_address_line_1": sr.site_address_line_1,
-				"site_address_line_2": sr.site_address_line_2,
-				"site_pin_code": sr.site_pin_code,
+				"gstin": values.get("gstin") or sr.get("gstin"),
+				"gst_category": values.get("gst_category") or sr.get("gst_category") or "Unregistered",
+				"site_address_line_1": values.get("site_address_line_1") or sr.site_address_line_1,
+				"site_address_line_2": values.get("site_address_line_2") or sr.site_address_line_2,
+				"site_pin_code": values.get("site_pin_code") or sr.site_pin_code,
 				"site_city": values["site_city"] or sr.site_city,
+				"site_state": values.get("site_state") or sr.get("site_state"),
+				"site_country": values.get("site_country") or sr.get("site_country") or "India",
 				"site_engineer_name": sr.site_engineer_name,
 				"site_engineer_number": sr.site_engineer_contact,
 				"site_contact_person": sr.site_supervisor_name,
