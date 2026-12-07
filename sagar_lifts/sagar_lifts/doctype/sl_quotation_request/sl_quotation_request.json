@@ -24,8 +24,14 @@
   "developer_gstin",
   "developer_office_address",
   "site_name",
-  "site_address",
+  "gstin",
+  "gst_category",
+  "site_pin_code",
+  "site_address_line_1",
+  "site_address_line_2",
   "site_city",
+  "site_state",
+  "site_country",
   "sb_lift_requirement",
   "lift_type_required",
   "number_of_lifts",
@@ -170,15 +176,53 @@
    "reqd": 1
   },
   {
-   "fieldname": "site_address",
-   "label": "Site Address",
-   "fieldtype": "Small Text",
+   "fieldname": "gstin",
+   "label": "GSTIN / UIN",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "gst_category",
+   "label": "GST Category",
+   "fieldtype": "Select",
+   "options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
+   "default": "Unregistered",
    "reqd": 1
   },
   {
-   "fieldname": "site_city",
-   "label": "Site City",
+   "fieldname": "site_pin_code",
+   "label": "Postal Code",
    "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_address_line_1",
+   "label": "Address Line 1",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_address_line_2",
+   "label": "Address Line 2",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "site_city",
+   "label": "City/Town",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_state",
+   "label": "State/Province",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "site_country",
+   "label": "Country",
+   "fieldtype": "Link",
+   "options": "Country",
+   "default": "India",
    "reqd": 1
   },
   {
