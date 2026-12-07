@@ -206,6 +206,9 @@ has_permission = {
 # }
 
 doc_events = {
+	"Customer": {
+		"after_insert": "sagar_lifts.sagar_lifts.sales_handoff.customer_link_lead_address",
+	},
 	"Lead": {
 		"on_update": "sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
 	},

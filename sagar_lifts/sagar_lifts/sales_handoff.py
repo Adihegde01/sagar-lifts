@@ -15,7 +15,119 @@ def make_sales_order(source_name: str, target_doc=None, args=None):
 	# hooks.override_whitelisted_methods — the Quotation's Create -> Sales Order button
 	so = erpnext_make_sales_order(source_name, target_doc, args)
 	fill_from_crm(so, source_name)
+	if so.get("customer"):
+		lead, _opp = crm_sources(source_name)
+		qr = frappe.db.get_value("Quotation", source_name, "quotation_request")
+		addr = ensure_customer_address(so.customer, lead=lead, quotation_request=qr)
+		if addr:
+			if not so.get("customer_address"):
+				so.customer_address = addr
+			if not so.get("shipping_address_name"):
+				so.shipping_address_name = addr
 	return so
+
+
+def _pick_address_source(lead=None, quotation_request=None):
+	"""Gather site address + GST fields from Quotation Request, Lead, and Scout Report."""
+	data = {}
+	fields = [
+		"site_name",
+		"gstin",
+		"gst_category",
+		"site_pin_code",
+		"site_address_line_1",
+		"site_address_line_2",
+		"site_city",
+		"site_state",
+		"site_country",
+	]
+	if quotation_request and frappe.db.exists("SL Quotation Request", quotation_request):
+		qr = frappe.db.get_value("SL Quotation Request", quotation_request, fields, as_dict=True) or {}
+		data.update({k: v for k, v in qr.items() if v})
+	if lead and frappe.db.exists("Lead", lead):
+		ld = frappe.db.get_value("Lead", lead, [*fields, "scout_report_reference"], as_dict=True) or {}
+		for k in fields:
+			if not data.get(k) and ld.get(k):
+				data[k] = ld.get(k)
+		sr_name = ld.get("scout_report_reference")
+		if sr_name and frappe.db.exists("SL Scout Report", sr_name):
+			sr = frappe.db.get_value("SL Scout Report", sr_name, fields, as_dict=True) or {}
+			for k in fields:
+				if not data.get(k) and sr.get(k):
+					data[k] = sr.get(k)
+	return data
+
+
+def ensure_customer_address(customer, lead=None, quotation_request=None):
+	"""Ensure `customer` has a Billing/Shipping Address with GSTIN and GST Category."""
+	existing = frappe.db.get_value(
+		"Dynamic Link",
+		{"parenttype": "Address", "link_doctype": "Customer", "link_name": customer},
+		"parent",
+	)
+	if existing:
+		return existing
+
+	data = _pick_address_source(lead=lead, quotation_request=quotation_request)
+
+	# If the Lead already has an Address, link it to this Customer and enrich GST fields if missing.
+	if lead:
+		lead_addr = frappe.db.get_value(
+			"Dynamic Link",
+			{"parenttype": "Address", "link_doctype": "Lead", "link_name": lead},
+			"parent",
+		)
+		if lead_addr:
+			addr = frappe.get_doc("Address", lead_addr)
+			addr.append("links", {"link_doctype": "Customer", "link_name": customer})
+			if data.get("gstin") and not addr.get("gstin"):
+				addr.gstin = data["gstin"]
+			if data.get("gst_category") and not addr.get("gst_category"):
+				addr.gst_category = data["gst_category"]
+			addr.save(ignore_permissions=True)
+			_sync_customer_gst(customer, data)
+			return addr.name
+
+	if not (data.get("site_address_line_1") and data.get("site_city")):
+		return None
+
+	addr_doc = frappe.get_doc({
+		"doctype": "Address",
+		"address_title": data.get("site_name") or customer,
+		"address_type": "Billing",
+		"address_line1": data["site_address_line_1"],
+		"address_line2": data.get("site_address_line_2"),
+		"city": data["site_city"],
+		"state": data.get("site_state"),
+		"pincode": data.get("site_pin_code"),
+		"country": data.get("site_country") or "India",
+		"gstin": data.get("gstin"),
+		"gst_category": data.get("gst_category") or "Unregistered",
+		"is_primary_address": 1,
+		"is_shipping_address": 1,
+		"links": [
+			{"link_doctype": "Customer", "link_name": customer},
+			*( [{"link_doctype": "Lead", "link_name": lead}] if lead else [] ),
+		],
+	}).insert(ignore_permissions=True)
+	_sync_customer_gst(customer, data)
+	return addr_doc.name
+
+
+def _sync_customer_gst(customer, data):
+	updates = {}
+	if data.get("gstin") and not frappe.db.get_value("Customer", customer, "gstin"):
+		updates["gstin"] = data["gstin"]
+	if data.get("gst_category") and not frappe.db.get_value("Customer", customer, "gst_category"):
+		updates["gst_category"] = data["gst_category"]
+	if updates:
+		frappe.db.set_value("Customer", customer, updates)
+
+
+def customer_link_lead_address(doc, method=None):
+	"""Hook on Customer after_insert: create/link Address with GST when converted from Lead."""
+	if doc.get("lead_name"):
+		ensure_customer_address(doc.name, lead=doc.lead_name)
 
 
 def crm_sources(quotation):
