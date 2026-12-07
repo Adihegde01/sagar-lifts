@@ -598,6 +598,17 @@ def setup_sales_module_crm_fields():
 			},
 			is_system_generated=True,
 		)
+	frappe.make_property_setter(
+		{
+			"doctype": "Lead",
+			"doctype_or_field": "DocField",
+			"fieldname": "activities_tab",
+			"property": "label",
+			"value": "Follow Up Updates",
+			"property_type": "Data",
+		},
+		is_system_generated=True,
+	)
 
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")
