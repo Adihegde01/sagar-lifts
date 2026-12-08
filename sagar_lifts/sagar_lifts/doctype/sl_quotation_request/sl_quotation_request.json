@@ -17,10 +17,10 @@
   "sb_developer_site",
   "developer_name",
   "developer_company",
-  "developer_contact_name",
   "developer_contact_number",
   "developer_email",
   "cb_developer_site",
+  "developer_gstin",
   "developer_office_address",
   "site_name",
   "site_address",
@@ -132,12 +132,6 @@
    "fieldtype": "Data"
   },
   {
-   "fieldname": "developer_contact_name",
-   "label": "Developer Contact Name",
-   "fieldtype": "Data",
-   "reqd": 1
-  },
-  {
    "fieldname": "developer_contact_number",
    "label": "Developer Contact Number",
    "fieldtype": "Data",
@@ -151,6 +145,11 @@
   {
    "fieldname": "cb_developer_site",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "developer_gstin",
+   "label": "Developer GSTIN",
+   "fieldtype": "Data"
   },
   {
    "fieldname": "developer_office_address",
