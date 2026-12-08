@@ -20,6 +20,7 @@ def get_lead_values(lead):
 	values = {
 		"developer_name": ld.company_name or ld.lead_name,
 		"developer_company": ld.company_name,
+		"developer_contact_name": ld.lead_name,
 		"developer_contact_number": ld.mobile_no or ld.phone,
 		"developer_email": ld.email_id,
 		"developer_gstin": ld.get("gstin"),
