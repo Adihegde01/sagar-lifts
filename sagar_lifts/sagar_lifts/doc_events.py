@@ -611,7 +611,31 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 
 
 def lead_log_call_comment(doc, method=None):
-	"""Append a Comment to the Lead timeline whenever caller_remarks changes directly on save."""
+	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
+	if doc.has_value_changed("assigned_caller") and not doc.flags.get("skip_caller_comment"):
+		old_doc = doc.get_doc_before_save()
+		old_caller = old_doc.get("assigned_caller") if old_doc else None
+		new_caller = doc.get("assigned_caller")
+		if new_caller and old_caller and new_caller != old_caller:
+			doc.add_comment(
+				"Comment",
+				f"<b>Assigned Caller changed</b> from {frappe.utils.escape_html(frappe.utils.get_fullname(old_caller))} "
+				f"to {frappe.utils.escape_html(frappe.utils.get_fullname(new_caller))}",
+			)
+		elif new_caller and not old_caller:
+			doc.add_comment(
+				"Comment",
+				f"<b>Assigned Caller set</b> to {frappe.utils.escape_html(frappe.utils.get_fullname(new_caller))}",
+			)
+		if new_caller and doc.get("scout_report_reference"):
+			frappe.db.set_value(
+				"SL Scout Report",
+				doc.scout_report_reference,
+				"assigned_to_caller",
+				new_caller,
+				update_modified=False,
+			)
+
 	if doc.flags.get("skip_call_comment"):
 		return
 	if doc.has_value_changed("caller_remarks") and (doc.get("caller_remarks") or "").strip():
@@ -627,6 +651,73 @@ def lead_log_call_comment(doc, method=None):
 			f"<b>Call #{call_no}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
 			f"{frappe.utils.escape_html(doc.caller_remarks)}{next_fu}",
 		)
+
+
+@frappe.whitelist()
+def reassign_lead_caller(lead, caller, reason=None):
+	"""Reassign a Lead from one caller to another, sync Scout Report, and log a timeline Comment."""
+	frappe.has_permission("Lead", "write", lead, throw=True)
+	if not caller:
+		frappe.throw(_("Please select a Caller."))
+
+	doc = frappe.get_doc("Lead", lead)
+	old_caller = doc.get("assigned_caller")
+	if old_caller == caller:
+		return {"assigned_caller": caller}
+
+	doc.assigned_caller = caller
+	doc.flags.skip_caller_comment = True
+	doc.save()
+
+	if doc.get("scout_report_reference"):
+		frappe.db.set_value(
+			"SL Scout Report",
+			doc.scout_report_reference,
+			"assigned_to_caller",
+			caller,
+			update_modified=False,
+		)
+
+	old_name = frappe.utils.get_fullname(old_caller) if old_caller else "Unassigned"
+	new_name = frappe.utils.get_fullname(caller)
+	extra = f"<br>{frappe.utils.escape_html(reason.strip())}" if (reason or "").strip() else ""
+	doc.add_comment(
+		"Comment",
+		f"<b>Caller reassigned</b> from {frappe.utils.escape_html(old_name)} "
+		f"to {frappe.utils.escape_html(new_name)}{extra}",
+	)
+	return {"assigned_caller": caller}
+
+
+def quotation_sync_caller_assignment(doc, method=None):
+	"""When assigned_caller is set/changed directly on a Quotation, create a ToDo and Comment."""
+	if doc.flags.get("skip_quotation_caller_sync"):
+		return
+	caller = doc.get("assigned_caller")
+	if not caller or not doc.has_value_changed("assigned_caller"):
+		return
+
+	if not frappe.db.exists("ToDo", {
+		"reference_type": "Quotation",
+		"reference_name": doc.name,
+		"allocated_to": caller,
+		"status": "Open",
+	}):
+		frappe.get_doc({
+			"doctype": "ToDo",
+			"allocated_to": caller,
+			"reference_type": "Quotation",
+			"reference_name": doc.name,
+			"date": doc.get("next_follow_up_date") or today(),
+			"description": doc.get("follow_up_remarks") or f"Follow up on Quotation {doc.name}",
+		}).insert(ignore_permissions=True)
+
+	caller_name = frappe.utils.get_fullname(caller)
+	doc.add_comment(
+		"Comment",
+		f"<b>Follow-up assigned to {frappe.utils.escape_html(caller_name)}</b>"
+		+ (f" (Due: {frappe.utils.formatdate(doc.next_follow_up_date)})" if doc.get("next_follow_up_date") else ""),
+	)
 
 
 @frappe.whitelist()

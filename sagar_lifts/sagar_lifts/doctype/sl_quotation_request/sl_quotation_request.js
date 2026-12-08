@@ -16,6 +16,7 @@ frappe.ui.form.on("SL Quotation Request", {
 					quotation_to: frm.doc.lead_reference ? "Lead" : "Customer",
 					party_name: frm.doc.lead_reference,
 					quotation_request: frm.doc.name,
+					assigned_caller: frm.doc.caller_name || "",
 				});
 			}, __("Create"));
 		}

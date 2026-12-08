@@ -32,6 +32,7 @@ CORE_DOCTYPE_GRID = {
 	# and Senior rows are narrowed to their own records by sales_permissions.py.
 	"Lead": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1),
+		"SL Management": dict(read=1, write=1, create=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1),
 		# "They cannot create or delete leads — only review and add notes"
 		"SL Sales Supervisor": dict(read=1, write=1),
@@ -45,6 +46,7 @@ CORE_DOCTYPE_GRID = {
 	},
 	"Opportunity": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1),
+		"SL Management": dict(read=1, write=1, create=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1),
 		# STEP 9: Senior reads all, writes meeting notes, can't create
 		"SL Sales Senior": dict(read=1, write=1),
@@ -56,7 +58,8 @@ CORE_DOCTYPE_GRID = {
 	},
 	"Quotation": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
-		# 2.2 MUST: only Sales Admin generates a Quotation
+		"SL Management": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
+		# 2.2 MUST: only Sales Admin (and Management) generates a Quotation
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales Senior": dict(read=1),
 		# notified "Quotation ready — share with developer"; updates follow-up notes
@@ -88,10 +91,11 @@ CORE_DOCTYPE_GRID = {
 	},
 	"SL Quotation Request": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
+		"SL Management": dict(read=1, write=1, create=1, submit=1, cancel=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales": dict(read=1, write=1, create=1, submit=1),
 		"SL Sales Supervisor": dict(read=1, write=1, create=1, submit=1, cancel=1),
-		"SL Sales Senior": dict(read=1),
+		"SL Sales Senior": dict(read=1, write=1, create=1, submit=1),
 		"SL Caller": dict(read=1, write=1, create=1, submit=1),
 		"SL Scouter": dict(read=1, write=1, create=1, submit=1),
 	},

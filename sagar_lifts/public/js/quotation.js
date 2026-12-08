@@ -22,7 +22,7 @@ frappe.ui.form.on("Quotation", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 
-		const canAssign = ["SL Admin", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(
+		const canAssign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(
 			(r) => frappe.user.has_role(r)
 		);
 		if (canAssign && frm.perm?.[0]?.write) {

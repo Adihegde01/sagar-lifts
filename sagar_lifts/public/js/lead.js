@@ -3,7 +3,7 @@
 // (Sales Admin and the Senior team do). Hide those for a caller and give them
 // the one action that is theirs: a Quotation Request.
 const SL_LEAD_CALLER_HIDE = ["Customer", "Opportunity", "Quotation", "Prospect"];
-const SL_LEAD_PRIVILEGED = ["SL Admin", "SL Sales Admin", "SL Sales Senior", "SL Sales Supervisor", "System Manager"];
+const SL_LEAD_PRIVILEGED = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Senior", "SL Sales Supervisor", "System Manager"];
 
 frappe.ui.form.on("Lead", {
 	setup(frm) {
@@ -59,6 +59,56 @@ frappe.ui.form.on("Lead", {
 								d.hide();
 								frm.reload_doc();
 								frappe.show_alert({ message: __("Call logged to comments chain"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			});
+		}
+
+		const canReassign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "System Manager"].some(
+			(r) => frappe.user.has_role(r)
+		);
+		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
+
+		if (canReassign && frm.perm?.[0]?.write) {
+			frm.add_custom_button(__("Reassign Caller"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Reassign Lead Caller"),
+					fields: [
+						{
+							fieldname: "caller",
+							label: __("New Caller"),
+							fieldtype: "Link",
+							options: "User",
+							reqd: 1,
+							default: frm.doc.assigned_caller || "",
+							get_query: () => ({
+								query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+								filters: { role: "SL Caller" },
+							}),
+						},
+						{
+							fieldname: "reason",
+							label: __("Reason / Handover Note"),
+							fieldtype: "Small Text",
+						},
+					],
+					primary_action_label: __("Reassign"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.reassign_lead_caller",
+							args: {
+								lead: frm.doc.name,
+								caller: values.caller,
+								reason: values.reason,
+							},
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Caller reassigned"), indicator: "green" });
 							},
 						});
 					},
