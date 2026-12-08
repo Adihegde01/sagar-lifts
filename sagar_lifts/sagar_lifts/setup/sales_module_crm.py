@@ -647,12 +647,12 @@ def setup_sales_module_crm_fields():
 		},
 		is_system_generated=True,
 	)
-	for tab in ("notes_tab", "dashboard_tab"):
+	for field in ("notes_tab", "dashboard_tab", "open_activities_html"):
 		frappe.make_property_setter(
 			{
 				"doctype": "Lead",
 				"doctype_or_field": "DocField",
-				"fieldname": tab,
+				"fieldname": field,
 				"property": "hidden",
 				"value": "1",
 				"property_type": "Check",
