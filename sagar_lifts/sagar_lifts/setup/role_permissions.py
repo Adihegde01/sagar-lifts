@@ -215,6 +215,10 @@ PERMLEVEL_1_GRID = {
 		"SL Admin": dict(read=1, write=1),
 		"SL Sales Admin": dict(read=1, write=1),
 	},
+	# Incentive Eligibility section on Quotation Request: SL Admin only.
+	"SL Quotation Request": {
+		"SL Admin": dict(read=1, write=1),
+	},
 }
 
 ALL_SL_ROLES = [
