@@ -21,11 +21,27 @@ SHARE_PERCENT_FIELDS = (
 )
 
 
+INCENTIVE_ROLES = ("scouter", "caller", "senior", "admin")
+
+
 class SLIncentiveRecord(Document):
 	def validate(self):
-		self.total_shares_allocated = sum(flt(self.get(f)) for f in SHARE_AMOUNT_FIELDS)
-		self.total_percent_allocated = sum(flt(self.get(f)) for f in SHARE_PERCENT_FIELDS)
-		self.balance_unallocated = flt(self.total_incentive_amount) - flt(self.total_shares_allocated)
+		total_amount = flt(self.total_incentive_amount)
+		for role in INCENTIVE_ROLES:
+			if not self.get(f"{role}_involved"):
+				self.set(f"{role}_share", 0)
+				self.set(f"{role}_share_percent", 0)
+			elif total_amount > 0:
+				pct = flt(self.get(f"{role}_share_percent"))
+				share = flt(self.get(f"{role}_share"))
+				if pct > 0 and not share:
+					self.set(f"{role}_share", flt((total_amount * pct) / 100.0, 2))
+				elif share > 0 and not pct:
+					self.set(f"{role}_share_percent", flt((share / total_amount) * 100.0, 2))
+
+		self.total_shares_allocated = flt(sum(flt(self.get(f)) for f in SHARE_AMOUNT_FIELDS), 2)
+		self.total_percent_allocated = flt(sum(flt(self.get(f)) for f in SHARE_PERCENT_FIELDS), 2)
+		self.balance_unallocated = flt(total_amount - flt(self.total_shares_allocated), 2)
 
 	def before_submit(self):
 		# "Total Shares Allocated must equal Total Incentive Amount before the
