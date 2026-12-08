@@ -22,6 +22,13 @@ frappe.ui.form.on("Quotation", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 
+		if (frm.footer?.wrapper && frm.fields_dict.follow_up_updates_html?.$wrapper) {
+			const $target = frm.fields_dict.follow_up_updates_html.$wrapper;
+			if (!frm.footer.wrapper.parent().is($target)) {
+				frm.footer.wrapper.appendTo($target);
+			}
+		}
+
 		const canAssign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(
 			(r) => frappe.user.has_role(r)
 		);

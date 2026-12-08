@@ -629,6 +629,18 @@ CUSTOM_FIELDS = {
 			"allow_on_submit": 1,
 			"insert_after": "meeting_outcome",
 		},
+		{
+			"fieldname": "follow_up_updates_tab",
+			"label": "Follow Up Updates",
+			"fieldtype": "Tab Break",
+			"insert_after": "connections_tab",
+		},
+		{
+			"fieldname": "follow_up_updates_html",
+			"label": "Follow Up Updates",
+			"fieldtype": "HTML",
+			"insert_after": "follow_up_updates_tab",
+		},
 	],
 }
 
@@ -697,6 +709,19 @@ def setup_sales_module_crm_fields():
 		},
 		is_system_generated=True,
 	)
+
+	for field in ("address_and_contact_tab", "terms_tab", "more_info_tab", "connections_tab"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Quotation",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "hidden",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
 
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")
