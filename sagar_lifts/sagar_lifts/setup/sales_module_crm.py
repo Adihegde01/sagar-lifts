@@ -736,6 +736,16 @@ def setup_sales_module_crm_fields():
 		"items",
 		"sec_break23",
 		"total_qty",
+		"totals",
+		"grand_total",
+		"rounding_adjustment",
+		"rounded_total",
+		"disable_rounded_total",
+		"in_words",
+		"section_break_44",
+		"apply_discount_on",
+		"additional_discount_percentage",
+		"discount_amount",
 	):
 		frappe.make_property_setter(
 			{
