@@ -50,6 +50,10 @@ frappe.ui.form.on("Quotation", {
 			});
 		}
 
+		if (frm.doc.docstatus === 1) {
+			setTimeout(() => frm.remove_custom_button(__("Update Items")), 0);
+		}
+
 		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Lost", "Ordered"].includes(frm.doc.status)) {
 			setTimeout(() => {
 				frm.remove_custom_button(__("Set as Lost"));
