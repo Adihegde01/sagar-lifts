@@ -291,104 +291,122 @@ INVOICE_HTML = """
 QUOTATION_HTML = """
 <style>
 	.slq { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.45; }
-	.slq th, .slq td { color: #000 !important; background: none !important; padding: 5px 7px !important; vertical-align: top !important; }
+	.slq th, .slq td { color: #000 !important; background: none !important; padding: 5px 8px !important; vertical-align: top !important; }
 	.slq table { width: 100%; border-collapse: collapse; }
 	.slq .c { text-align: center; } .slq .r { text-align: right; } .slq .b { font-weight: bold; }
-	.slq .grid td, .slq .grid th { border: 1px solid #000; }
-	.slq .grid th { font-weight: bold; text-align: center; font-size: 12px; background: #f3f4f6 !important; }
-	.slq .sec-hdr { font-weight: bold; background: #f3f4f6 !important; text-transform: uppercase; letter-spacing: 0.5px; }
-	.slq .lbl { width: 28%; font-weight: bold; }
+	.slq .grid td, .slq .grid th { border: 1px solid #666; }
+	.slq .grid th { font-weight: bold; text-align: left; font-size: 12px; background: #fff !important; }
+	.slq .lbl { width: 26%; font-weight: bold; }
 	.slq .pre { white-space: pre-line; }
+	.slq .chk-list { margin: 0; padding: 0; list-style: none; }
+	.slq .chk-list li { margin-bottom: 3px; }
+	.slq .footer-block { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ccc; text-align: center; font-size: 11px; line-height: 1.45; }
 </style>
-{% set gstin = frappe.db.get_value("Company", doc.company, "tax_id") or "27AERFS4394C1ZK" %}
 {% set qr = frappe.db.get_value("SL Quotation Request", doc.get("quotation_request"), ["developer_name", "site_name", "site_city", "site_address"], as_dict=1) if doc.get("quotation_request") else None %}
 {% set lt = doc.get("lift_type") or "" %}
+{% set party_line = [((qr.developer_name if qr and qr.developer_name else None) or doc.customer_name or doc.party_name), (qr.site_name if qr else None), (qr.site_city if qr else None)] | select | join("-") %}
+{% set sub_title = {
+	"Construction Lift": "Commercial Offer for Men & Material Hoist at Project Premises",
+	"Reinstalling of Construction Lift": "Commercial Offer for Reinstalling of Men & Material Construction Hoist at Project Premises",
+	"Fire Evacuation Lift": "Commercial Offer for Firemen Evacuation Lift",
+}.get(lt, "Commercial Offer for " ~ (lt or "Elevator")) %}
 <div class="slq">
-	<div class="c" style="border: 1.5px solid #000; padding: 10px 8px;">
-		<div style="font-size: 26px; font-weight: bold; letter-spacing: 3px;">SAGAR LIFTS</div>
-		<div class="b">111, Veena Industrial Estate, Near Monginis Factory, Off Link Road, Andheri (W), Mumbai - 400 053.</div>
-		<div class="b">Mobile : 9702999592 / 7709873508 &nbsp;|&nbsp; Email : praharsh@sagarlifts.com &nbsp;|&nbsp; GSTIN : {{ gstin }}</div>
+	<div class="c" style="margin-bottom: 12px;">
+		<div style="font-size: 36px; font-weight: 900; letter-spacing: 6px; line-height: 1;">
+			<span style="color: #e67e22;">S</span><span style="color: #e74c3c;">C</span><span style="color: #27ae60;">L</span>
+		</div>
+		<div style="font-family: Georgia, serif; font-size: 20px; font-weight: bold; color: #1d4ed8; letter-spacing: 1px;">Sagar Lifts</div>
 	</div>
-	<div class="c b" style="border: 1px solid #000; border-top: 0; font-size: 14px; padding: 4px; letter-spacing: 1.5px;">COMMERCIAL OFFER{% if lt %} — {{ lt | upper }}{% endif %}</div>
 
-	<table class="grid" style="margin-top: 6px;">
+	<table style="margin-bottom: 10px;">
 		<tr>
-			<td style="width: 62%;">
-				<div style="font-size: 11px; color: #444;">To,</div>
-				<div class="b" style="font-size: 13px;">M/S {{ (qr.developer_name if qr and qr.developer_name else None) or doc.customer_name or doc.party_name }}</div>
-				{% if qr and (qr.site_name or qr.site_city) %}
-				<div style="margin-top: 2px;"><span class="b">Site :</span> {{ [qr.site_name, qr.site_city] | select | join(" - ") }}</div>
-				{% endif %}
-				{% if qr and qr.site_address %}<div class="pre">{{ qr.site_address }}</div>{% endif %}
-			</td>
-			<td style="width: 38%;">
-				<div><span class="b">Ref No :</span> {{ doc.name }}</div>
-				<div><span class="b">Date :</span> {{ frappe.utils.formatdate(doc.transaction_date, "dd MMM yyyy") }}</div>
-			</td>
+			<td style="padding: 0 !important; width: 55%;"><span class="b">Date :</span> {{ frappe.utils.formatdate(doc.transaction_date, "dd MMM yyyy") }}</td>
+			<td style="padding: 0 !important; width: 45%;" class="r b">{{ doc.name }}</td>
 		</tr>
 	</table>
 
-	<div style="margin: 8px 0 6px;">
-		<div class="b">Sub : Commercial Offer for {{ lt or "Elevator" }}{% if qr and qr.site_name %} at {{ qr.site_name }}{% endif %}</div>
-		<div style="margin-top: 4px;">Dear Sir, We thank you for your valued subject inquiry. As desired we are pleased to submit our offer as under:</div>
+	<div style="margin-bottom: 8px;">
+		<div>To,</div>
+		<div class="b">M/S {{ party_line }}</div>
 	</div>
+
+	<div class="c b" style="text-decoration: underline; margin: 10px 0 10px; font-size: 12.5px;">
+		Sub: {{ sub_title }}{% if qr and qr.site_name and lt not in ["Construction Lift", "Reinstalling of Construction Lift"] %} at {{ qr.site_name }}{% endif %}
+	</div>
+
+	<div style="margin-bottom: 10px;">
+		<div>Dear Sir,</div>
+		<div>We thank you for your valued subject inquiry drawings shared. As desired we are pleased to submit our offer as under:</div>
+	</div>
+
+	{% macro render_val(val, as_checks=false) -%}
+		{% if as_checks %}
+			<ul class="chk-list">
+				{% for line in (val or "").split("\n") if line | trim %}
+				<li>&#10003;&nbsp;&nbsp;{{ line | trim }}</li>
+				{% endfor %}
+			</ul>
+		{% else %}
+			<div class="pre">{{ val }}</div>
+		{% endif %}
+	{%- endmacro %}
 
 	{% if lt == "Construction Lift" %}
 	<table class="grid">
-		<tr><th colspan="2" class="sec-hdr" style="text-align:left;">TECHNICAL SPECIFICATION — MEN &amp; MATERIAL HOIST</th></tr>
-		{% for label, field in [
-			("Capacity", "cl_capacity"), ("Travel", "cl_travel"), ("Lift Shaft", "cl_lift_shaft"),
-			("Cage", "cl_cage"), ("Cage Door", "cl_cage_door"), ("Speed", "cl_speed"),
-			("Machine Unit", "cl_machine_unit"), ("Machine Room", "cl_machine_room"), ("Guides", "cl_guides"),
-			("Control", "cl_control"), ("Control Room", "cl_control_room"), ("Landing Doors", "cl_landing_doors"),
-			("Safety & Compliance", "cl_safety_compliance"),
-			("PRICE & TAXES", "cl_price_and_taxes"), ("TERMS OF PAYMENT", "cl_terms_of_payment"),
-			("DELIVERY & ERECTION", "cl_delivery_and_erection"), ("FREE MAINTENANCE", "cl_free_maintenance"),
-			("CUSTOMER SCOPE", "cl_customer_scope"), ("GENERAL TERMS", "cl_general_terms")
+		<tr><th colspan="2">TECHNICAL SPECIFICATION:</th></tr>
+		{% for label, field, chk in [
+			("Capacity", "cl_capacity", false), ("Travel", "cl_travel", false), ("Lift Shaft", "cl_lift_shaft", false),
+			("Cage", "cl_cage", false), ("Cage Door", "cl_cage_door", false), ("Speed", "cl_speed", false),
+			("Machine Unit", "cl_machine_unit", false), ("Machine Room", "cl_machine_room", false), ("Guides", "cl_guides", false),
+			("Control", "cl_control", false), ("Control Room", "cl_control_room", false), ("Landing Doors", "cl_landing_doors", false),
+			("Safety & Compliance", "cl_safety_compliance", false),
+			("PRICE & TAXES", "cl_price_and_taxes", false), ("TERMS OF PAYMENT", "cl_terms_of_payment", false),
+			("DELIVERY & ERECTION", "cl_delivery_and_erection", false), ("FREE MAINTENANCE", "cl_free_maintenance", false),
+			("CUSTOMER SCOPE", "cl_customer_scope", true), ("GENERAL TERMS", "cl_general_terms", true)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
 
 	{% elif lt == "Reinstalling of Construction Lift" %}
 	<table class="grid">
-		<tr><th colspan="2" class="sec-hdr" style="text-align:left;">REINSTALLING OF MEN &amp; MATERIAL CONSTRUCTION HOIST</th></tr>
-		{% for label, field in [
-			("Scope of Work", "rc_scope_of_work"), ("Price", "rc_price"), ("Payment Terms", "rc_payment_terms"),
-			("Free Maintenance", "rc_free_maintenance"), ("Work Not Included", "rc_work_not_included"),
-			("General Terms", "rc_general_terms")
+		<tr><th colspan="2">REINSTALLING OF MEN &amp; MATERIAL CONSTRUCTION HOIST:</th></tr>
+		{% for label, field, chk in [
+			("Scope of Work", "rc_scope_of_work", false), ("Price", "rc_price", false), ("Payment Terms", "rc_payment_terms", false),
+			("Free Maintenance", "rc_free_maintenance", false), ("Work Not Included", "rc_work_not_included", true),
+			("General Terms", "rc_general_terms", true)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
 
 	{% elif lt == "Fire Evacuation Lift" %}
 	<table class="grid">
-		<tr><th colspan="2" class="sec-hdr" style="text-align:left;">TECHNICAL SPECIFICATION — FIRE EVACUATION ELEVATOR</th></tr>
-		{% for label, field in [
-			("PRODUCT", "fe_product"), ("CAPACITY (kgs)", "fe_capacity"), ("SPEED (mps)", "fe_speed"),
-			("RISE (m)", "fe_rise"), ("STOPS / OPENINGS", "fe_stops_openings"), ("CONTROLLER TYPE", "fe_controller_type"),
-			("POWER SUPPLY", "fe_power_supply"), ("LIGHTING SUPPLY", "fe_lighting_supply"), ("OPERATION", "fe_operation"),
-			("CAR GROUP", "fe_car_group"), ("MACHINE", "fe_machine"), ("GUIDES", "fe_guides"),
-			("CAR FINISH", "fe_car_finish"), ("FLOORING", "fe_flooring"),
-			("CAR DOOR TYPE & FINISH", "fe_car_door"), ("LANDING DOORS TYPE & FINISH", "fe_landing_doors"),
-			("DOOR OPENING (W x H - mm)", "fe_door_opening"), ("PIT DEPTH", "fe_pit_depth"), ("OVERHEAD", "fe_overhead"),
-			("HOISTWAY DIMENSIONS (W x D - mm)", "fe_hoistway_dimensions"), ("CAR DIMENSIONS (W x D x H - mm)", "fe_car_dimensions"),
-			("STANDARD FEATURES", "fe_standard_features"), ("SAFETY & COMPLIANCE", "fe_safety_compliance"),
-			("CFO NOTIFICATION COMPLIANCE", "fe_cfo_compliance")
+		<tr><th colspan="2">TECHNICAL SPECIFICATION:</th></tr>
+		{% for label, field, chk in [
+			("PRODUCT", "fe_product", false), ("CAPACITY (kgs)", "fe_capacity", false), ("SPEED (mps)", "fe_speed", false),
+			("RISE (m)", "fe_rise", false), ("STOPS / OPENINGS", "fe_stops_openings", false), ("CONTROLLER TYPE", "fe_controller_type", false),
+			("POWER SUPPLY", "fe_power_supply", false), ("LIGHTING SUPPLY", "fe_lighting_supply", false), ("OPERATION", "fe_operation", false),
+			("CAR GROUP", "fe_car_group", false), ("MACHINE", "fe_machine", false), ("GUIDES", "fe_guides", false),
+			("CAR FINISH", "fe_car_finish", false), ("FLOORING", "fe_flooring", false),
+			("CAR DOOR TYPE & FINISH", "fe_car_door", false), ("LANDING DOORS TYPE & FINISH", "fe_landing_doors", false),
+			("DOOR OPENING (W x H - mm)", "fe_door_opening", false), ("PIT DEPTH", "fe_pit_depth", false), ("OVERHEAD", "fe_overhead", false),
+			("HOISTWAY DIMENSIONS (W x D - mm)", "fe_hoistway_dimensions", false), ("CAR DIMENSIONS (W x D x H - mm)", "fe_car_dimensions", false),
+			("STANDARD FEATURES", "fe_standard_features", false), ("SAFETY & COMPLIANCE", "fe_safety_compliance", false),
+			("CFO NOTIFICATION COMPLIANCE", "fe_cfo_compliance", true)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
 	<table class="grid" style="margin-top: 8px;">
-		<tr><th colspan="4" class="sec-hdr" style="text-align:left;">III – COMMERCIAL BID (Prices in INR)</th></tr>
-		<tr><th>Product Code</th><th>Brief Specs</th><th style="width:8%;">Qty</th><th style="width:20%;">Amount (INR)</th></tr>
+		<tr><th colspan="4">III – COMMERCIAL BID (Prices in INR)</th></tr>
+		<tr><th>Product Code</th><th>Brief Specs</th><th class="c" style="width:8%;">Qty</th><th class="r" style="width:20%;">Amount (INR)</th></tr>
 		<tr>
 			<td class="b">Fire Evacuation Lift</td>
 			<td>{{ doc.get("fe_commercial_specs") or "" }}</td>
@@ -399,39 +417,39 @@ QUOTATION_HTML = """
 		<tr><td colspan="3" class="r b">Total Price with GST</td><td class="r b">{{ frappe.utils.fmt_money(doc.get("fe_total_price") or 0, 0, doc.currency) }}</td></tr>
 	</table>
 	<table class="grid" style="margin-top: 6px;">
-		{% for label, field in [
-			("TERMS OF PAYMENT", "fe_terms_of_payment"), ("DELIVERY & ERECTION", "fe_delivery_erection"),
-			("FREE MAINTENANCE", "fe_free_maintenance"), ("WORK NOT INCLUDED / CLIENT SCOPE", "fe_client_scope"),
-			("GENERAL TERMS", "fe_general_terms")
+		{% for label, field, chk in [
+			("TERMS OF PAYMENT", "fe_terms_of_payment", false), ("DELIVERY & ERECTION", "fe_delivery_erection", false),
+			("FREE MAINTENANCE", "fe_free_maintenance", false), ("WORK NOT INCLUDED / CLIENT SCOPE", "fe_client_scope", true),
+			("GENERAL TERMS", "fe_general_terms", true)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
 
 	{% elif lt in ["Home Lift", "Passenger Lift", "Goods Lift", "Car Lift", "Dumb Waiter Lift"] %}
 	<table class="grid">
-		<tr><th colspan="2" class="sec-hdr" style="text-align:left;">TECHNICAL SPECIFICATION — {{ lt | upper }}</th></tr>
-		{% for label, field in [
-			("PRODUCT", "sl_product"), ("CAPACITY (kgs)", "sl_capacity"), ("SPEED (mps)", "sl_speed"),
-			("RISE (m)", "sl_rise"), ("STOPS / OPENINGS", "sl_stops_openings"), ("CONTROLLER TYPE", "sl_controller_type"),
-			("POWER SUPPLY", "sl_power_supply"), ("LIGHTING SUPPLY", "sl_lighting_supply"), ("OPERATION", "sl_operation"),
-			("CAR GROUP", "sl_car_group"), ("MACHINE", "sl_machine"), ("CAR FINISH", "sl_car_finish"),
-			("FLOORING", "sl_flooring"), ("CAR DOOR FINISH", "sl_car_door_finish"), ("LANDING DOORS FINISH", "sl_landing_doors_finish"),
-			("PIT DEPTH", "sl_pit_depth"), ("OVERHEAD", "sl_overhead"),
-			("HOISTWAY DIMENSIONS (W x D - mm)", "sl_hoistway_dimensions"), ("CAR DIMENSIONS (W x D x H - mm)", "sl_car_dimensions"),
-			("CAR & HOISTWAY DOOR TYPE", "sl_door_type"), ("DOOR OPENING (W x H - mm)", "sl_door_opening"),
-			("STANDARD FEATURES", "sl_standard_features")
+		<tr><th colspan="2">TECHNICAL SPECIFICATION — {{ lt | upper }}:</th></tr>
+		{% for label, field, chk in [
+			("PRODUCT", "sl_product", false), ("CAPACITY (kgs)", "sl_capacity", false), ("SPEED (mps)", "sl_speed", false),
+			("RISE (m)", "sl_rise", false), ("STOPS / OPENINGS", "sl_stops_openings", false), ("CONTROLLER TYPE", "sl_controller_type", false),
+			("POWER SUPPLY", "sl_power_supply", false), ("LIGHTING SUPPLY", "sl_lighting_supply", false), ("OPERATION", "sl_operation", false),
+			("CAR GROUP", "sl_car_group", false), ("MACHINE", "sl_machine", false), ("CAR FINISH", "sl_car_finish", false),
+			("FLOORING", "sl_flooring", false), ("CAR DOOR FINISH", "sl_car_door_finish", false), ("LANDING DOORS FINISH", "sl_landing_doors_finish", false),
+			("PIT DEPTH", "sl_pit_depth", false), ("OVERHEAD", "sl_overhead", false),
+			("HOISTWAY DIMENSIONS (W x D - mm)", "sl_hoistway_dimensions", false), ("CAR DIMENSIONS (W x D x H - mm)", "sl_car_dimensions", false),
+			("CAR & HOISTWAY DOOR TYPE", "sl_door_type", false), ("DOOR OPENING (W x H - mm)", "sl_door_opening", false),
+			("STANDARD FEATURES", "sl_standard_features", false)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
 	<table class="grid" style="margin-top: 8px;">
-		<tr><th colspan="4" class="sec-hdr" style="text-align:left;">III – COMMERCIAL BID (Prices in INR)</th></tr>
-		<tr><th>Product Code</th><th>Brief Specs</th><th style="width:8%;">Qty</th><th style="width:20%;">Amount (INR)</th></tr>
+		<tr><th colspan="4">III – COMMERCIAL BID (Prices in INR)</th></tr>
+		<tr><th>Product Code</th><th>Brief Specs</th><th class="c" style="width:8%;">Qty</th><th class="r" style="width:20%;">Amount (INR)</th></tr>
 		<tr>
 			<td class="b">{{ lt }}</td>
 			<td>{{ doc.get("sl_commercial_specs") or "" }}</td>
@@ -442,13 +460,13 @@ QUOTATION_HTML = """
 		<tr><td colspan="3" class="r b">Total Price with GST</td><td class="r b">{{ frappe.utils.fmt_money(doc.get("sl_total_price") or 0, 0, doc.currency) }}</td></tr>
 	</table>
 	<table class="grid" style="margin-top: 6px;">
-		{% for label, field in [
-			("TERMS OF PAYMENT", "sl_terms_of_payment"), ("DELIVERY & ERECTION", "sl_delivery_erection"),
-			("FREE MAINTENANCE", "sl_free_maintenance"), ("WORK NOT INCLUDED / CLIENT SCOPE", "sl_client_scope"),
-			("GENERAL TERMS", "sl_general_terms")
+		{% for label, field, chk in [
+			("TERMS OF PAYMENT", "sl_terms_of_payment", false), ("DELIVERY & ERECTION", "sl_delivery_erection", false),
+			("FREE MAINTENANCE", "sl_free_maintenance", false), ("WORK NOT INCLUDED / CLIENT SCOPE", "sl_client_scope", true),
+			("GENERAL TERMS", "sl_general_terms", true)
 		] %}
 		{% if doc.get(field) %}
-		<tr><td class="lbl">{{ label }}</td><td class="pre">{{ doc.get(field) }}</td></tr>
+		<tr><td class="lbl">{{ label }}</td><td>{{ render_val(doc.get(field), chk) }}</td></tr>
 		{% endif %}
 		{% endfor %}
 	</table>
@@ -468,21 +486,21 @@ QUOTATION_HTML = """
 	</table>
 	{% endif %}
 
-	<div style="margin-top: 10px;">Hope you find our offer in order; should you need any further information, please feel free to contact us.</div>
+	<div style="margin-top: 14px;">Hope you find our offer to your satisfaction and favor us with your order.</div>
+	<div style="margin-top: 10px;">
+		<div>Thanking you,</div>
+		<div class="b">Praharsh Rajani</div>
+		<div>Partner</div>
+		<div>9702999592/7709873508</div>
+		<div>praharsh@sagarlifts.com</div>
+		<div>www.sagarlifts.com</div>
+	</div>
 
-	<table style="margin-top: 14px;">
-		<tr>
-			<td style="width: 60%; font-size: 11px;">
-				<div class="b">Praharsh Rajani (Partner)</div>
-				<div>9702999592 / 7709873508 | praharsh@sagarlifts.com | www.sagarlifts.com</div>
-			</td>
-			<td class="r" style="width: 40%;">
-				<div class="b">FOR M/S SAGAR LIFTS</div>
-				<div style="height: 40px;"></div>
-				<div class="b">Authorised Signatory</div>
-			</td>
-		</tr>
-	</table>
+	<div class="footer-block">
+		<div><span class="b">HEAD OFFICE :</span> 111, Veena Industrial Estate opp Monginis Factory Andheri(W), Mumbai : 400 053</div>
+		<div><span class="b">REGIONAL OFFICE :</span> Pune (Bavdhan). <span class="b">Mobile :</span> 9702999592</div>
+		<div><span class="b">Email :</span> info@sagarlifts.com &nbsp; <span class="b">Web :</span> www.sagarlifts.com</div>
+	</div>
 </div>
 """
 
