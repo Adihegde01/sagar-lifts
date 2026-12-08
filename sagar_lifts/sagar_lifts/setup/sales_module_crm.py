@@ -947,6 +947,18 @@ def setup_sales_module_crm_fields():
 		"apply_discount_on",
 		"additional_discount_percentage",
 		"discount_amount",
+		"taxes_section",
+		"tax_category",
+		"taxes_and_charges",
+		"shipping_rule",
+		"incoterm",
+		"section_break_36",
+		"taxes",
+		"section_break_39",
+		"base_total_taxes_and_charges",
+		"total_taxes_and_charges",
+		"sec_tax_breakup",
+		"other_charges_calculation",
 	):
 		frappe.make_property_setter(
 			{
