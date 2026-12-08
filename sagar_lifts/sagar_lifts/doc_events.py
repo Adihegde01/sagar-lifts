@@ -876,7 +876,7 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 			lift_map = {
 				"Construction": "Construction Lift",
 				"Permanent": "Permanent Lift",
-				"Re-erection": "Re-erection",
+				"Re-erection": "Reinstalling of Construction Lift",
 				"AMC Only": "AMC Only",
 			}
 			if qr.lift_type_required in lift_map:

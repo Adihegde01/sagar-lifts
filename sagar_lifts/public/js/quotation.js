@@ -44,6 +44,31 @@ function apply_construction_lift_defaults(frm) {
 	}
 }
 
+const REINSTALL_LIFT_DEFAULTS = {
+	rc_scope_of_work:
+		"A) Carrying out Re-Erection of construction purpose men & material lift for Existing Height with available Material at subject site like machine, motor, control panel, Guides, Car frame, C'wt frame, cabin, platform, car gate, load etc.\nAlso including supplying and fixing of new material like electric cables, Car & C'Wt brackets, fastener, hardware, new wiring material, limit switches, car gate switch, car shoe, counter shoe, thimble, break liner etc. This also includes alteration in I-Beam, Channels to fix machine and buffer unit from old lift shaft to new lift shaft.",
+	rc_price:
+		"Re-Erection Work of lift in Single stage would cost Rs.4,90,000/- + 18% GST\nEach extra stage would cost Rs 50,000/- + 18% GST",
+	rc_payment_terms:
+		"30% Advance with Work Order\n60% After Completion of Erection before Hand Over.\n10% Against Handover\nTerms of Payment is not on Prorata Basis.",
+	rc_free_maintenance:
+		"06 Months Free Ordinary Maintenance.\nFurther Maintenance Charges per month will be Rs.4000/- + 18% GST.",
+	rc_work_not_included:
+		"Scaffolding for Erection as per Drawing submitted by SCL.\n3 Phase Power Supply in Machine room with separate MCB, ELCB, Cabling.\nSafety Landing Protection Door on Each Floor.\nEnclosure and Protection of Machine Room from Top.\nProvide Temporary Store Room at site for Material and Tools.\nWarai / Mathadi Charges in Client Scope.\nTransportation Charges under Client Scope.",
+	rc_general_terms:
+		"3rd Party Inspection to be done only after Clients Scope Safety Points are cleared.\nIf any major parts like Machine, Motor, Wire Ropes, Guides, Cabin etc found missing or not usable, same will be shown to concern Site in Charge and work will be carried out at Extra Cost after Confirmation.",
+};
+
+function apply_lift_type_defaults(frm) {
+	if (frm.doc.lift_type === "Construction Lift") {
+		apply_construction_lift_defaults(frm);
+	} else if (frm.doc.lift_type === "Reinstalling of Construction Lift") {
+		for (const [field, value] of Object.entries(REINSTALL_LIFT_DEFAULTS)) {
+			if (!frm.doc[field]) frm.set_value(field, value);
+		}
+	}
+}
+
 frappe.ui.form.on("Quotation", {
 	setup(frm) {
 		frm.set_query("assigned_caller", () => ({
@@ -76,7 +101,7 @@ frappe.ui.form.on("Quotation", {
 			});
 	},
 	lift_type(frm) {
-		apply_construction_lift_defaults(frm);
+		apply_lift_type_defaults(frm);
 	},
 	party_name(frm) {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
