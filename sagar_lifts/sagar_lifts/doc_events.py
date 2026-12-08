@@ -863,13 +863,13 @@ def set_quotation_status(quotation, status, reason=None):
 
 @frappe.whitelist()
 def get_quotation_request_lift_details(quotation_request=None, lead=None):
-	"""Return lift_type, capacity, and travel auto-picked from SL Quotation Request / Lead."""
+	"""Return lift_type, capacity, travel, and Customer auto-picked from SL Quotation Request / Lead."""
 	out = {}
 	if quotation_request and frappe.db.exists("SL Quotation Request", quotation_request):
 		qr = frappe.db.get_value(
 			"SL Quotation Request",
 			quotation_request,
-			["lift_type_required", "required_capacity", "required_height"],
+			["lift_type_required", "required_capacity", "required_height", "developer_name", "developer_gstin"],
 			as_dict=True,
 		)
 		if qr:
@@ -885,6 +885,20 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 				out["cl_capacity"] = qr.required_capacity
 			if qr.required_height:
 				out["cl_travel"] = f"{qr.required_height:g} Mtrs"
+			if qr.developer_name:
+				customer = frappe.db.get_value("Customer", {"name": qr.developer_name}) or frappe.db.get_value(
+					"Customer", {"customer_name": qr.developer_name}
+				)
+				if not customer:
+					cust_doc = frappe.get_doc({
+						"doctype": "Customer",
+						"customer_name": qr.developer_name,
+						"customer_type": "Company",
+						"gstin": qr.developer_gstin or "",
+						"gst_category": "Registered Regular" if qr.developer_gstin else "Unregistered",
+					}).insert(ignore_permissions=True)
+					customer = cust_doc.name
+				out["customer"] = customer
 	if not out.get("cl_travel") and lead and frappe.db.exists("Lead", lead):
 		h = frappe.db.get_value("Lead", lead, "estimated_height_m")
 		if h:

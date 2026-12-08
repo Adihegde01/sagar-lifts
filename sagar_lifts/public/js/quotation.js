@@ -236,6 +236,12 @@ frappe.ui.form.on("Quotation", {
 			})
 			.then(({ message }) => {
 				if (!message) return;
+				if (message.customer && !frm.doc.party_name) {
+					if (frm.doc.quotation_to !== "Customer") {
+						frm.set_value("quotation_to", "Customer");
+					}
+					frm.set_value("party_name", message.customer);
+				}
 				if (message.lift_type && !frm.doc.lift_type) {
 					frm.set_value("lift_type", message.lift_type);
 				}
