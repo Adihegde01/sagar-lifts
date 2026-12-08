@@ -21,7 +21,6 @@
   "developer_contact_number",
   "developer_email",
   "cb_developer_site",
-  "developer_gstin",
   "developer_office_address",
   "site_name",
   "site_address",
@@ -152,11 +151,6 @@
   {
    "fieldname": "cb_developer_site",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "developer_gstin",
-   "label": "Developer GSTIN",
-   "fieldtype": "Data"
   },
   {
    "fieldname": "developer_office_address",
