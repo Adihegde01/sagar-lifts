@@ -312,10 +312,7 @@ QUOTATION_HTML = """
 }.get(lt, "Commercial Offer for " ~ (lt or "Elevator")) %}
 <div class="slq">
 	<div class="c" style="margin-bottom: 12px;">
-		<div style="font-size: 36px; font-weight: 900; letter-spacing: 6px; line-height: 1;">
-			<span style="color: #e67e22;">S</span><span style="color: #e74c3c;">C</span><span style="color: #27ae60;">L</span>
-		</div>
-		<div style="font-family: Georgia, serif; font-size: 20px; font-weight: bold; color: #1d4ed8; letter-spacing: 1px;">Sagar Lifts</div>
+		<img src="/assets/sagar_lifts/images/sagar_new_logo.png" alt="Sagar Lifts" style="max-height: 80px; width: auto;">
 	</div>
 
 	<table style="margin-bottom: 10px;">
