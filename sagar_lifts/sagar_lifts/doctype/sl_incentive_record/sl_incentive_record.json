@@ -14,7 +14,7 @@
   "order_confirmation_date",
   "cb_order_reference",
   "contract_value",
-  "opportunity_reference",
+  "quotation_request_reference",
   "quotation_reference",
   "sb_fixed_incentive",
   "total_incentive_amount",
@@ -100,10 +100,10 @@
    "fieldtype": "Currency"
   },
   {
-   "fieldname": "opportunity_reference",
-   "label": "Opportunity Reference",
+   "fieldname": "quotation_request_reference",
+   "label": "Quotation Request Reference",
    "fieldtype": "Link",
-   "options": "Opportunity"
+   "options": "SL Quotation Request"
   },
   {
    "fieldname": "quotation_reference",

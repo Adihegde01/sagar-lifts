@@ -69,6 +69,7 @@ def get_incentive_record_values(quotation_request):
 	frappe.has_permission("SL Quotation Request", "read", quotation_request, throw=True)
 	qr = frappe.get_doc("SL Quotation Request", quotation_request)
 	values = {
+		"quotation_request_reference": qr.name,
 		"developer_name": qr.developer_name,
 		"site_name": qr.site_name,
 		"quotation_reference": qr.quotation_reference,
@@ -83,15 +84,9 @@ def get_incentive_record_values(quotation_request):
 	}
 
 	if qr.quotation_reference:
-		qtn = frappe.db.get_value(
-			"Quotation",
-			qr.quotation_reference,
-			["opportunity", "grand_total"],
-			as_dict=True,
-		)
-		if qtn:
-			values["opportunity_reference"] = qtn.opportunity
-			values["contract_value"] = qtn.grand_total
+		qtn_total = frappe.db.get_value("Quotation", qr.quotation_reference, "grand_total")
+		if qtn_total:
+			values["contract_value"] = qtn_total
 
 		so_name = frappe.db.get_value(
 			"Sales Order Item",
@@ -109,12 +104,5 @@ def get_incentive_record_values(quotation_request):
 				values["sales_order"] = so.name
 				values["order_confirmation_date"] = so.transaction_date
 				values["contract_value"] = so.grand_total or values.get("contract_value")
-
-	if not values.get("opportunity_reference") and qr.lead_reference:
-		values["opportunity_reference"] = frappe.db.get_value(
-			"Opportunity",
-			{"opportunity_from": "Lead", "party_name": qr.lead_reference},
-			"name",
-		)
 
 	return {k: v for k, v in values.items() if v}
