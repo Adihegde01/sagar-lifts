@@ -64,81 +64,90 @@ CUSTOM_FIELDS = {
 			"options": "\nA Hot\nB Good\nC Average\nD Weak",
 			"insert_after": "assigned_senior",
 		},
-		# --- Site & Requirement ---------------------------------------------
+		# --- Developer and Site (mirrors SL Quotation Request) ---------------
 		{
-			"fieldname": "sl_site_requirement_section",
-			"label": "Site and Requirement",
+			"fieldname": "sl_developer_site_section",
+			"label": "Developer and Site",
 			"fieldtype": "Section Break",
 			"insert_after": "lead_quality",
+		},
+		{
+			"fieldname": "developer_name",
+			"label": "Developer Name",
+			"fieldtype": "Data",
+			"insert_after": "sl_developer_site_section",
+		},
+		{
+			"fieldname": "developer_company",
+			"label": "Developer Company",
+			"fieldtype": "Data",
+			"insert_after": "developer_name",
+		},
+		{
+			"fieldname": "developer_contact_name",
+			"label": "Developer Contact Name",
+			"fieldtype": "Data",
+			"insert_after": "developer_company",
+		},
+		{
+			"fieldname": "developer_contact_number",
+			"label": "Developer Contact Number",
+			"fieldtype": "Data",
+			"insert_after": "developer_contact_name",
+		},
+		{
+			"fieldname": "developer_email",
+			"label": "Developer Email",
+			"fieldtype": "Data",
+			"insert_after": "developer_contact_number",
+		},
+		{
+			"fieldname": "sl_developer_site_col",
+			"fieldtype": "Column Break",
+			"insert_after": "developer_email",
+		},
+		{
+			"fieldname": "developer_gstin",
+			"label": "Developer GSTIN",
+			"fieldtype": "Data",
+			"insert_after": "sl_developer_site_col",
+		},
+		{
+			"fieldname": "developer_office_address",
+			"label": "Developer Office Address",
+			"fieldtype": "Small Text",
+			"insert_after": "developer_gstin",
 		},
 		{
 			"fieldname": "site_name",
 			"label": "Site Name",
 			"fieldtype": "Data",
-			"insert_after": "sl_site_requirement_section",
+			"insert_after": "developer_office_address",
 		},
 		{
-			"fieldname": "gstin",
-			"label": "GSTIN / UIN",
-			"fieldtype": "Data",
+			"fieldname": "site_address",
+			"label": "Site Address",
+			"fieldtype": "Small Text",
 			"insert_after": "site_name",
 		},
 		{
-			"fieldname": "gst_category",
-			"label": "GST Category",
-			"fieldtype": "Select",
-			"options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
-			"default": "Unregistered",
-			"insert_after": "gstin",
-		},
-		{
-			"fieldname": "site_pin_code",
-			"label": "Postal Code",
-			"fieldtype": "Data",
-			"insert_after": "gst_category",
-		},
-		{
-			"fieldname": "site_address_line_1",
-			"label": "Address Line 1",
-			"fieldtype": "Data",
-			"insert_after": "site_pin_code",
-		},
-		{
-			"fieldname": "site_address_line_2",
-			"label": "Address Line 2",
-			"fieldtype": "Data",
-			"insert_after": "site_address_line_1",
-		},
-		{
 			"fieldname": "site_city",
-			"label": "City/Town",
+			"label": "Site City",
 			"fieldtype": "Data",
-			"insert_after": "site_address_line_2",
+			"insert_after": "site_address",
 		},
+		# --- Requirement ----------------------------------------------------
 		{
-			"fieldname": "site_state",
-			"label": "State/Province",
-			"fieldtype": "Data",
+			"fieldname": "sl_site_requirement_section",
+			"label": "Requirement",
+			"fieldtype": "Section Break",
 			"insert_after": "site_city",
-		},
-		{
-			"fieldname": "site_country",
-			"label": "Country",
-			"fieldtype": "Link",
-			"options": "Country",
-			"default": "India",
-			"insert_after": "site_state",
-		},
-		{
-			"fieldname": "sl_site_requirement_col",
-			"fieldtype": "Column Break",
-			"insert_after": "site_country",
 		},
 		{
 			"fieldname": "proposed_building_height_floors",
 			"label": "Proposed Building Height (floors)",
 			"fieldtype": "Int",
-			"insert_after": "sl_site_requirement_col",
+			"insert_after": "sl_site_requirement_section",
 		},
 		{
 			"fieldname": "estimated_lifts_required",
@@ -153,10 +162,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "estimated_lifts_required",
 		},
 		{
+			"fieldname": "sl_site_requirement_col",
+			"fieldtype": "Column Break",
+			"insert_after": "estimated_height_m",
+		},
+		{
 			"fieldname": "estimated_contract_value",
 			"label": "Estimated Contract Value (₹)",
 			"fieldtype": "Currency",
-			"insert_after": "estimated_height_m",
+			"insert_after": "sl_site_requirement_col",
 		},
 		{
 			"fieldname": "competitor_at_site",
@@ -623,6 +637,19 @@ def setup_sales_module_crm_fields():
 	import json
 
 	import frappe
+
+	for fieldname in (
+		"gstin",
+		"gst_category",
+		"site_pin_code",
+		"site_address_line_1",
+		"site_address_line_2",
+		"site_state",
+		"site_country",
+	):
+		cf = frappe.db.get_value("Custom Field", {"dt": "Lead", "fieldname": fieldname})
+		if cf:
+			frappe.delete_doc("Custom Field", cf, ignore_permissions=True)
 
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 

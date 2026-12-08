@@ -154,26 +154,23 @@ def fill_from_crm(so, quotation):
 	if lead:
 		ld = frappe.db.get_value(
 			"Lead", lead,
-			["company_name", "lead_name", "mobile_no", "email_id", "city", "site_name",
-			 "gstin", "gst_category", "site_pin_code", "site_address_line_1",
-			 "site_address_line_2", "site_city", "site_state", "site_country",
+			["company_name", "lead_name", "mobile_no", "email_id", "city",
+			 "developer_name", "developer_contact_name", "developer_contact_number",
+			 "developer_email", "developer_gstin", "site_name", "site_address", "site_city",
 			 "estimated_height_m", "scout_report_reference"],
 			as_dict=True,
 		)
 		values.update({
-			"developer_name": ld.company_name or ld.lead_name,
-			"developer_contact_person": ld.lead_name,
-			"developer_contact_number": ld.mobile_no,
-			"developer_email": ld.email_id,
+			"developer_name": ld.developer_name or ld.company_name or ld.lead_name,
+			"developer_contact_person": ld.developer_contact_name or ld.lead_name,
+			"developer_contact_number": ld.developer_contact_number or ld.mobile_no,
+			"developer_email": ld.developer_email or ld.email_id,
 			"site_name": ld.site_name,
-			"gstin": ld.gstin,
-			"site_gst_category": ld.gst_category or "Unregistered",
-			"site_pin_code": ld.site_pin_code,
-			"site_address_line_1": ld.site_address_line_1,
-			"site_address_line_2": ld.site_address_line_2,
+			"gstin": ld.developer_gstin,
+			"site_gst_category": "Unregistered",
+			"site_address_line_1": ld.site_address,
 			"site_city": ld.site_city or ld.city,
-			"site_state": ld.site_state,
-			"site_country": ld.site_country or "India",
+			"site_country": "India",
 			"lift_height": ld.estimated_height_m,
 		})
 		if ld.scout_report_reference:

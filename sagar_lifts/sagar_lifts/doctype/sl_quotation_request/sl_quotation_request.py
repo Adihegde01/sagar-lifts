@@ -18,14 +18,15 @@ def get_lead_values(lead):
 	frappe.has_permission("Lead", "read", lead, throw=True)
 	ld = frappe.get_doc("Lead", lead)
 	values = {
-		"developer_name": ld.company_name or ld.lead_name,
-		"developer_company": ld.company_name,
-		"developer_contact_name": ld.lead_name,
-		"developer_contact_number": ld.mobile_no or ld.phone,
-		"developer_email": ld.email_id,
-		"developer_gstin": ld.get("gstin"),
+		"developer_name": ld.get("developer_name") or ld.company_name or ld.lead_name,
+		"developer_company": ld.get("developer_company") or ld.company_name,
+		"developer_contact_name": ld.get("developer_contact_name") or ld.lead_name,
+		"developer_contact_number": ld.get("developer_contact_number") or ld.mobile_no or ld.phone,
+		"developer_email": ld.get("developer_email") or ld.email_id,
+		"developer_gstin": ld.get("developer_gstin") or ld.get("gstin"),
+		"developer_office_address": ld.get("developer_office_address"),
 		"site_name": ld.get("site_name"),
-		"site_address": "\n".join(filter(None, [
+		"site_address": ld.get("site_address") or "\n".join(filter(None, [
 			ld.get("site_address_line_1"),
 			ld.get("site_address_line_2"),
 			ld.get("site_city") or ld.city,
@@ -47,7 +48,7 @@ def get_lead_values(lead):
 		values.update({
 			"site_address": values.get("site_address") or "\n".join(filter(None, [sr.site_address_line_1, sr.site_address_line_2, sr.site_city, sr.site_pin_code])),
 			"site_city": values.get("site_city") or sr.site_city,
-			"developer_office_address": sr.developer_office_address,
+			"developer_office_address": values.get("developer_office_address") or sr.developer_office_address,
 			"required_capacity": sr.estimated_capacity_needed,
 			"budget_discussed": sr.budget_discussed,
 			"competitor_rates_known": 1 if sr.competitor_rate else 0,
