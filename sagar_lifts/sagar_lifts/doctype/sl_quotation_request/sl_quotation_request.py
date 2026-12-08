@@ -35,8 +35,6 @@ def get_lead_values(lead):
 		"number_of_lifts": ld.get("estimated_lifts_required"),
 		"required_height": ld.get("estimated_height_m"),
 		"approximate_budget": ld.get("estimated_contract_value"),
-		"number_of_follow_up_calls_done": ld.get("follow_up_count"),
-		"previous_interactions_summary": ld.get("caller_remarks"),
 		"scout_report_reference": ld.get("scout_report_reference"),
 		"caller_involved": 1 if ld.get("assigned_caller") else 0,
 		"caller_name": ld.get("assigned_caller"),

@@ -609,6 +609,19 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 		if caller:
 			doc.assigned_caller = caller
 
+	if doc.quotation_to == "Lead" and doc.party_name:
+		ld = frappe.db.get_value(
+			"Lead",
+			doc.party_name,
+			["follow_up_count", "caller_remarks"],
+			as_dict=True,
+		)
+		if ld:
+			if not doc.get("number_of_follow_up_calls_done") and ld.follow_up_count:
+				doc.number_of_follow_up_calls_done = ld.follow_up_count
+			if not doc.get("previous_interactions_summary") and ld.caller_remarks:
+				doc.previous_interactions_summary = ld.caller_remarks
+
 
 def lead_log_call_comment(doc, method=None):
 	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
