@@ -779,7 +779,6 @@ def assign_quotation_caller(quotation, caller, next_follow_up_date=None, instruc
 
 	updates = {
 		"assigned_caller": caller,
-		"follow_up_status": "Pending",
 	}
 	if next_follow_up_date:
 		updates["next_follow_up_date"] = next_follow_up_date
@@ -815,22 +814,19 @@ def assign_quotation_caller(quotation, caller, next_follow_up_date=None, instruc
 
 
 @frappe.whitelist()
-def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_up_date=None):
+def log_quotation_followup(quotation, notes, next_follow_up_date=None):
 	"""Log a caller follow-up note on a Quotation and append it to the Quotation's comments chain."""
 	frappe.has_permission("Quotation", "write", quotation, throw=True)
 	if not (notes or "").strip():
 		frappe.throw(_("Please enter follow-up notes."))
 
 	updates = {"follow_up_remarks": notes.strip()}
-	if follow_up_status:
-		updates["follow_up_status"] = follow_up_status
 	if next_follow_up_date:
 		updates["next_follow_up_date"] = next_follow_up_date
 	frappe.db.set_value("Quotation", quotation, updates)
 
 	doc = frappe.get_doc("Quotation", quotation)
 	user_name = frappe.utils.get_fullname(frappe.session.user)
-	status_txt = f" [{frappe.utils.escape_html(follow_up_status)}]" if follow_up_status else ""
 	next_fu = (
 		f"<br><b>Next Follow Up:</b> {frappe.utils.formatdate(next_follow_up_date)}"
 		if next_follow_up_date
@@ -838,7 +834,7 @@ def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_
 	)
 	doc.add_comment(
 		"Comment",
-		f"<b>Quotation Follow-up{status_txt}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+		f"<b>Quotation Follow-up</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
 		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
 	)
 

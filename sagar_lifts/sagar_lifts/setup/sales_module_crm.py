@@ -542,17 +542,9 @@ CUSTOM_FIELDS = {
 			"insert_after": "sl_quotation_follow_up_section",
 		},
 		{
-			"fieldname": "follow_up_status",
-			"label": "Follow Up Status",
-			"fieldtype": "Select",
-			"options": "\nPending\nIn Progress\nFollowed Up\nClosed",
-			"allow_on_submit": 1,
-			"insert_after": "assigned_caller",
-		},
-		{
 			"fieldname": "sl_quotation_follow_up_col",
 			"fieldtype": "Column Break",
-			"insert_after": "follow_up_status",
+			"insert_after": "assigned_caller",
 		},
 		{
 			"fieldname": "next_follow_up_date",
@@ -662,6 +654,9 @@ def setup_sales_module_crm_fields():
 		cf = frappe.db.get_value("Custom Field", {"dt": "Lead", "fieldname": fieldname})
 		if cf:
 			frappe.delete_doc("Custom Field", cf, ignore_permissions=True)
+
+	if qtn_fu_cf := frappe.db.get_value("Custom Field", {"dt": "Quotation", "fieldname": "follow_up_status"}):
+		frappe.delete_doc("Custom Field", qtn_fu_cf, ignore_permissions=True)
 
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 

@@ -148,13 +148,6 @@ frappe.ui.form.on("Quotation", {
 					title: __("Log Quotation Follow-up"),
 					fields: [
 						{
-							fieldname: "follow_up_status",
-							label: __("Follow Up Status"),
-							fieldtype: "Select",
-							options: "\nPending\nIn Progress\nFollowed Up\nClosed",
-							default: frm.doc.follow_up_status || "Followed Up",
-						},
-						{
 							fieldname: "next_follow_up_date",
 							label: __("Next Follow Up Date"),
 							fieldtype: "Date",
@@ -174,7 +167,6 @@ frappe.ui.form.on("Quotation", {
 							args: {
 								quotation: frm.doc.name,
 								notes: values.notes,
-								follow_up_status: values.follow_up_status,
 								next_follow_up_date: values.next_follow_up_date,
 							},
 							freeze: true,
