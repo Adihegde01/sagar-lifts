@@ -844,7 +844,7 @@ def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_
 
 
 @frappe.whitelist()
-def set_quotation_status(quotation, status):
+def set_quotation_status(quotation, status, reason=None):
 	"""Allow marking a submitted Quotation as Won or Lost (or reopening to Open)."""
 	frappe.has_permission("Quotation", "write", quotation, throw=True)
 	if status not in ("Won", "Lost", "Open"):
@@ -855,9 +855,14 @@ def set_quotation_status(quotation, status):
 		frappe.throw(_("Only submitted Quotations can be marked as {0}.").format(status))
 
 	doc.db_set("status", status)
+	if status == "Lost" and (reason or "").strip():
+		doc.db_set("order_lost_reason", reason.strip())
 	if doc.quotation_to == "Lead" and doc.party_name:
 		frappe.get_doc("Lead", doc.party_name).set_status(update=True)
-	doc.add_comment("Info", _("Marked Quotation as {0}").format(status))
+	msg = _("Marked Quotation as {0}").format(status)
+	if (reason or "").strip():
+		msg += f": {frappe.utils.escape_html(reason.strip())}"
+	doc.add_comment("Info", msg)
 
 
 from frappe.email.doctype.notification.notification import Notification

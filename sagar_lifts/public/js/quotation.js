@@ -50,6 +50,42 @@ frappe.ui.form.on("Quotation", {
 			});
 		}
 
+		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Lost", "Ordered"].includes(frm.doc.status)) {
+			setTimeout(() => {
+				frm.remove_custom_button(__("Set as Lost"));
+				frm.add_custom_button(__("Set as Lost"), () => {
+					const d = new frappe.ui.Dialog({
+						title: __("Set as Lost"),
+						fields: [
+							{
+								fieldname: "reason",
+								label: __("Reason"),
+								fieldtype: "Small Text",
+							},
+						],
+						primary_action_label: __("Set as Lost"),
+						primary_action(values) {
+							frappe.call({
+								method: "sagar_lifts.sagar_lifts.doc_events.set_quotation_status",
+								args: {
+									quotation: frm.doc.name,
+									status: "Lost",
+									reason: values.reason || "",
+								},
+								freeze: true,
+								callback() {
+									d.hide();
+									frm.reload_doc();
+									frappe.show_alert({ message: __("Quotation marked as Lost"), indicator: "orange" });
+								},
+							});
+						},
+					});
+					d.show();
+				});
+			}, 0);
+		}
+
 		const canAssign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(
 			(r) => frappe.user.has_role(r)
 		);
