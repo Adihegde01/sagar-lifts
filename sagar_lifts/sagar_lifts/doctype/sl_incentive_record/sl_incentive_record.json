@@ -71,7 +71,6 @@
    "fieldname": "sales_order",
    "label": "Sales Order",
    "fieldtype": "Link",
-   "reqd": 1,
    "options": "Sales Order"
   },
   {
