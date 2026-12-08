@@ -127,9 +127,12 @@ frappe.ui.form.on("Lead", {
 
 		const isCallerOnly =
 			frappe.user.has_role("SL Caller") && !SL_LEAD_PRIVILEGED.some((r) => frappe.user.has_role(r));
-		if (isCallerOnly) {
-			// Frappe's own Lead script adds these on refresh too — remove after it has run.
-			setTimeout(() => SL_LEAD_CALLER_HIDE.forEach((b) => frm.remove_custom_button(__(b), __("Create"))), 0);
-		}
+		setTimeout(() => {
+			frm.remove_custom_button(__("Add to Prospect"), __("Action"));
+			if (isCallerOnly) {
+				// Frappe's own Lead script adds these on refresh too — remove after it has run.
+				SL_LEAD_CALLER_HIDE.forEach((b) => frm.remove_custom_button(__(b), __("Create")));
+			}
+		}, 0);
 	},
 });
