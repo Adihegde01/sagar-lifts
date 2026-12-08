@@ -353,6 +353,9 @@ scheduler_events = {
 # extend_doctype_class = {
 # 	"Task": "sagar_lifts.custom.task.CustomTaskMixin"
 # }
+override_doctype_class = {
+	"Notification": "sagar_lifts.sagar_lifts.doc_events.SLNotification",
+}
 
 # Overriding Methods
 # ------------------------------

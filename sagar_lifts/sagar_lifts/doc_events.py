@@ -826,3 +826,30 @@ def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_
 		f"<b>Quotation Follow-up{status_txt}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
 		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
 	)
+
+
+from frappe.email.doctype.notification.notification import Notification
+
+
+class SLNotification(Notification):
+	"""Ensure in-app System Notifications always fire even if no outgoing Email Account is configured."""
+
+	def send_notification_by_channel(self, doc, context):
+		try:
+			template_content = self.get_email_template_content(doc)
+
+			if self.channel == "System Notification" or self.send_system_notification:
+				try:
+					self.create_system_notification(doc, context, template_content)
+				except Exception:
+					self.log_error("Failed to create System Notification")
+
+			if self.channel == "Email":
+				if frappe.db.exists("Email Account", {"enable_outgoing": 1, "default_outgoing": 1}):
+					self.send_an_email(doc, context, template_content)
+			elif self.channel == "Slack":
+				self.send_a_slack_msg(doc, context)
+			elif self.channel == "SMS":
+				self.send_sms(doc, context)
+		except Exception:
+			self.log_error("Failed to send Notification")
