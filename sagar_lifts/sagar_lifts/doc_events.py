@@ -861,6 +861,37 @@ def set_quotation_status(quotation, status, reason=None):
 	doc.add_comment("Info", msg)
 
 
+@frappe.whitelist()
+def get_quotation_request_lift_details(quotation_request=None, lead=None):
+	"""Return lift_type, capacity, and travel auto-picked from SL Quotation Request / Lead."""
+	out = {}
+	if quotation_request and frappe.db.exists("SL Quotation Request", quotation_request):
+		qr = frappe.db.get_value(
+			"SL Quotation Request",
+			quotation_request,
+			["lift_type_required", "required_capacity", "required_height"],
+			as_dict=True,
+		)
+		if qr:
+			lift_map = {
+				"Construction": "Construction Lift",
+				"Permanent": "Permanent Lift",
+				"Re-erection": "Re-erection",
+				"AMC Only": "AMC Only",
+			}
+			if qr.lift_type_required in lift_map:
+				out["lift_type"] = lift_map[qr.lift_type_required]
+			if qr.required_capacity:
+				out["cl_capacity"] = qr.required_capacity
+			if qr.required_height:
+				out["cl_travel"] = f"{qr.required_height:g} Mtrs"
+	if not out.get("cl_travel") and lead and frappe.db.exists("Lead", lead):
+		h = frappe.db.get_value("Lead", lead, "estimated_height_m")
+		if h:
+			out["cl_travel"] = f"{h:g} Mtrs"
+	return out
+
+
 from frappe.email.doctype.notification.notification import Notification
 
 

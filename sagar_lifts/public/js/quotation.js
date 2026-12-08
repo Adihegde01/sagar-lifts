@@ -1,3 +1,49 @@
+const CONSTRUCTION_LIFT_DEFAULTS = {
+	cl_capacity: "1000 Kg",
+	cl_travel: "60 Mtrs",
+	cl_lift_shaft: "As per availability on the Site",
+	cl_cage: "MS Powder Coated Finish Cabin\nCabin Size : approx 4' x 5' x 7'6\"",
+	cl_cage_door: "MS Manual Collapsible",
+	cl_speed: "0.6 Mtrs/Sec.",
+	cl_machine_unit:
+		"S-4 duty motor suitable for 120 start/stops per hour, coupled with lift duty gearbox, fail safe brake, pulley and pedestal all mounted on M.S. channel base.",
+	cl_machine_room: "Temporary Machine Room inside Lift Shaft",
+	cl_guides: "Machined 'T' section for smooth movement.",
+	cl_control: "Standard Control Panel with UP, DOWN & STOP Arrangements",
+	cl_control_room: "Control Panel to be placed in suitable location near Lift Shaft",
+	cl_landing_doors: "Safety Landing Protection Door of 5' Height to be fabricated by Client",
+	cl_safety_compliance: "Safety Limit Switches. ISI Specification Lift Duty Rope. Safety Buffer. Speed Governor.",
+	cl_price_and_taxes:
+		"Above Specification Lift with Erection in single Stage would cost Rs 9,50,000/- + 18% GST\nEach Extra stage would cost Rs 50,000/- + 18%",
+	cl_terms_of_payment: "30% Advance.\n60% Against Material Delivery.\n10% Against Erection.",
+	cl_delivery_and_erection:
+		"Delivery of material within 3 - 4 weeks from Advance Receipt and Drawing Approved.\nErection within 3 - 4 weeks from Lift Shaft Ready / Clear.",
+	cl_free_maintenance:
+		"6 Months Free Ordinary Maintenance from Completion of Erection. Further per month Rs 4000/- + 18% GST",
+	cl_customer_scope:
+		"Heavy Scaffolding for Erection as per Drawing submitted by SCL\nMinor Civil Works as required\nMachine Room Protection against Water Leakages, Dirt, Willful Damage Etc\nProvide Temporary Store Room at site for Material and Tools\nIII Phase Power Supply in M/C Room – 10 Sq.MM - 4 Core Armor Type Copper Cable\nWarai / Mathadi Charges in Client Scope\nSafety Landing Protection Door of 5' Height on all floors",
+	cl_general_terms:
+		"Order Process will be started only after Advance Received from Client.\nLift Shaft to be CLEAR as per Site Requirement points shared by SCL to Client.\nErection will be started after Material Payment is Received from Client.\n3rd Party Inspection to be Done only after Client Scopes Safety Points are CLEAR.",
+};
+
+function apply_construction_lift_defaults(frm) {
+	if (frm.doc.lift_type !== "Construction Lift") return;
+	for (const [field, value] of Object.entries(CONSTRUCTION_LIFT_DEFAULTS)) {
+		if (!frm.doc[field]) frm.set_value(field, value);
+	}
+	if (frm.doc.quotation_request || (frm.doc.quotation_to === "Lead" && frm.doc.party_name)) {
+		frappe
+			.call("sagar_lifts.sagar_lifts.doc_events.get_quotation_request_lift_details", {
+				quotation_request: frm.doc.quotation_request || "",
+				lead: frm.doc.quotation_to === "Lead" ? frm.doc.party_name : "",
+			})
+			.then(({ message }) => {
+				if (message?.cl_capacity) frm.set_value("cl_capacity", message.cl_capacity);
+				if (message?.cl_travel) frm.set_value("cl_travel", message.cl_travel);
+			});
+	}
+}
+
 frappe.ui.form.on("Quotation", {
 	setup(frm) {
 		frm.set_query("assigned_caller", () => ({
@@ -9,6 +55,28 @@ frappe.ui.form.on("Quotation", {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
 			frm.set_value("taxes_and_charges", "Output GST In-state - SL");
 		}
+		if (frm.is_new() && frm.doc.quotation_request && !frm.doc.lift_type) {
+			frm.trigger("quotation_request");
+		}
+	},
+	quotation_request(frm) {
+		if (!frm.doc.quotation_request) return;
+		frappe
+			.call("sagar_lifts.sagar_lifts.doc_events.get_quotation_request_lift_details", {
+				quotation_request: frm.doc.quotation_request,
+				lead: frm.doc.quotation_to === "Lead" ? frm.doc.party_name : "",
+			})
+			.then(({ message }) => {
+				if (!message) return;
+				if (message.lift_type && !frm.doc.lift_type) {
+					frm.set_value("lift_type", message.lift_type);
+				}
+				if (message.cl_capacity) frm.set_value("cl_capacity", message.cl_capacity);
+				if (message.cl_travel) frm.set_value("cl_travel", message.cl_travel);
+			});
+	},
+	lift_type(frm) {
+		apply_construction_lift_defaults(frm);
 	},
 	party_name(frm) {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
