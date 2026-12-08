@@ -92,3 +92,10 @@ def flag_overdue_pm_visits():
 			frappe.db.set_value("Sales Order", so.name, "pm_visit_overdue", 0)
 		elif not visited and not so.pm_visit_overdue:
 			frappe.db.set_value("Sales Order", so.name, "pm_visit_overdue", 1)
+
+
+def reopen_expired_quotations():
+	"""Quotations in Sagar Lifts never expire: keep any auto-expired Quotations Open."""
+	frappe.db.sql(
+		"UPDATE `tabQuotation` SET status = 'Open' WHERE docstatus = 1 AND status = 'Expired'"
+	)

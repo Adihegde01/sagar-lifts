@@ -20,13 +20,34 @@ frappe.ui.form.on("Quotation", {
 		}
 	},
 	refresh(frm) {
-		if (frm.is_new()) return;
+		if (frm.is_new()) {
+			if (frm.doc.valid_till) {
+				setTimeout(() => {
+					if (frm.is_new() && frm.doc.valid_till) frm.set_value("valid_till", "");
+				}, 50);
+			}
+			return;
+		}
 
 		if (frm.footer?.wrapper && frm.fields_dict.follow_up_updates_html?.$wrapper) {
 			const $target = frm.fields_dict.follow_up_updates_html.$wrapper;
 			if (!frm.footer.wrapper.parent().is($target)) {
 				frm.footer.wrapper.appendTo($target);
 			}
+		}
+
+		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Won", "Ordered"].includes(frm.doc.status)) {
+			frm.add_custom_button(__("Set as Won"), () => {
+				frappe.call({
+					method: "sagar_lifts.sagar_lifts.doc_events.set_quotation_status",
+					args: { quotation: frm.doc.name, status: "Won" },
+					freeze: true,
+					callback() {
+						frm.reload_doc();
+						frappe.show_alert({ message: __("Quotation marked as Won"), indicator: "green" });
+					},
+				});
+			});
 		}
 
 		const canAssign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(

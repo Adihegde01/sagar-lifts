@@ -55,7 +55,7 @@ doctype_js = {
 	"Sales Invoice": "public/js/sales_invoice.js",
 	"Delivery Note": "public/js/delivery_note.js",
 }
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {"Quotation": "public/js/quotation_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -329,6 +329,7 @@ scheduler_events = {
 		"sagar_lifts.sagar_lifts.tasks.flag_overdue_amc_billing",
 		"sagar_lifts.sagar_lifts.tasks.flag_overdue_pm_visits",
 		"sagar_lifts.sagar_lifts.tasks.refresh_invoice_escalation",
+		"sagar_lifts.sagar_lifts.tasks.reopen_expired_quotations",
 	],
 	"cron": {
 		# Mondays 09:00 — weekly CL / Accounts Caller review reminders to SL Admin

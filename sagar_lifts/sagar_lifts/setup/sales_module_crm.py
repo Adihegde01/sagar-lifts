@@ -723,6 +723,22 @@ def setup_sales_module_crm_fields():
 			is_system_generated=True,
 		)
 
+	frappe.make_property_setter(
+		{
+			"doctype": "Quotation",
+			"doctype_or_field": "DocField",
+			"fieldname": "status",
+			"property": "options",
+			"value": "Draft\nOpen\nReplied\nPartially Ordered\nOrdered\nWon\nLost\nCancelled\nExpired",
+			"property_type": "Text",
+		},
+		is_system_generated=True,
+	)
+	frappe.db.set_single_value("Selling Settings", "allow_sales_order_creation_for_expired_quotation", 1)
+	frappe.db.sql(
+		"UPDATE `tabQuotation` SET status = 'Open', valid_till = NULL WHERE docstatus = 1 AND status = 'Expired'"
+	)
+
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")
 	frappe.clear_cache(doctype="Quotation")

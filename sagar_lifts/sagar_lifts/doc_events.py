@@ -581,6 +581,8 @@ def quotation_mark_request_generated(doc, method=None):
 def quotation_ensure_taxes_and_caller(doc, method=None):
 	"""Ensure Quotation calculates taxes (defaulting Output GST In-state - SL if unset)
 	and inherits assigned_caller from its SL Quotation Request or Lead."""
+	if doc.status == "Expired":
+		doc.status = "Open"
 	if not doc.get("taxes_and_charges") and not doc.get("taxes"):
 		default_template = frappe.db.get_value(
 			"Sales Taxes and Charges Template",
@@ -839,6 +841,23 @@ def log_quotation_followup(quotation, notes, follow_up_status=None, next_follow_
 		f"<b>Quotation Follow-up{status_txt}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
 		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
 	)
+
+
+@frappe.whitelist()
+def set_quotation_status(quotation, status):
+	"""Allow marking a submitted Quotation as Won or Lost (or reopening to Open)."""
+	frappe.has_permission("Quotation", "write", quotation, throw=True)
+	if status not in ("Won", "Lost", "Open"):
+		frappe.throw(_("Invalid Quotation status: {0}").format(status))
+
+	doc = frappe.get_doc("Quotation", quotation)
+	if doc.docstatus != 1:
+		frappe.throw(_("Only submitted Quotations can be marked as {0}.").format(status))
+
+	doc.db_set("status", status)
+	if doc.quotation_to == "Lead" and doc.party_name:
+		frappe.get_doc("Lead", doc.party_name).set_status(update=True)
+	doc.add_comment("Info", _("Marked Quotation as {0}").format(status))
 
 
 from frappe.email.doctype.notification.notification import Notification
