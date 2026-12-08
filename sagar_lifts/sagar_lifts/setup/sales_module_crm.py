@@ -710,7 +710,33 @@ def setup_sales_module_crm_fields():
 		is_system_generated=True,
 	)
 
-	for field in ("address_and_contact_tab", "terms_tab", "more_info_tab", "connections_tab"):
+	for field in ("items", "currency", "selling_price_list"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Quotation",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "reqd",
+				"value": "0",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
+
+	for field in (
+		"address_and_contact_tab",
+		"terms_tab",
+		"more_info_tab",
+		"connections_tab",
+		"currency_and_price_list",
+		"currency",
+		"selling_price_list",
+		"ignore_pricing_rule",
+		"items_section",
+		"items",
+		"sec_break23",
+		"total_qty",
+	):
 		frappe.make_property_setter(
 			{
 				"doctype": "Quotation",
