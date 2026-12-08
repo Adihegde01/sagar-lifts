@@ -63,7 +63,8 @@ CORE_DOCTYPE_GRID = {
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales Senior": dict(read=1),
 		# notified "Quotation ready — share with developer"; updates follow-up notes
-		"SL Caller": dict(read=1, write=1),
+		# (submit=1 lets SL Caller save allow_on_submit fields on submitted Quotations; create=0 keeps generation Admin-only)
+		"SL Caller": dict(read=1, write=1, submit=1),
 		# Guide, Section 2.2 MUST / Section 9 NEVER: "Sales Admin must be the
 		# only person who can generate a Quotation." SL Sales gets read-only.
 		"SL Sales": dict(read=1),
