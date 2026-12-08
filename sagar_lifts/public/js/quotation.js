@@ -59,11 +59,70 @@ const REINSTALL_LIFT_DEFAULTS = {
 		"3rd Party Inspection to be done only after Clients Scope Safety Points are cleared.\nIf any major parts like Machine, Motor, Wire Ropes, Guides, Cabin etc found missing or not usable, same will be shown to concern Site in Charge and work will be carried out at Extra Cost after Confirmation.",
 };
 
+const FIRE_EVAC_LIFT_DEFAULTS = {
+	fe_product: "FIRE EVACUATION ELEVATOR",
+	fe_capacity: "1000 Kgs, 15 persons",
+	fe_speed: "2.0 mps",
+	fe_rise: "About 133 mtr, G,1,2,3,….36",
+	fe_stops_openings: "37 Stops / 37 Opening - all opening same side",
+	fe_controller_type: "Advanced Microprocessor Based",
+	fe_power_supply: "400/415 Volts (3 Phase AC), 50 cycle, Alternating current",
+	fe_lighting_supply: "230 Volts, Single Phase, 50 cycles.",
+	fe_operation: "Full collective operation (Simplex)",
+	fe_car_group: "One car (Simplex)",
+	fe_machine:
+		"Gearless Machine suitable for 180 starts/stops per hour, pedestal all mounted on M.S. Channel base in Machine Room",
+	fe_guides: "Machined 'T' section for smooth movement.",
+	fe_car_finish: "SS Hairline Finish with False Ceiling, Blower Fan & Light",
+	fe_flooring: "20mm Recess in Cabin, Flooring By Client",
+	fe_car_door: "Automatic Centre Opening in SS Hairline Finish with Vision Panel",
+	fe_landing_doors: "Automatic Centre Opening in SS Hairline Finish with Vision Panel",
+	fe_door_opening: "800 mm W x 2000 mm H",
+	fe_pit_depth: "2000mm",
+	fe_overhead: "4900 mm",
+	fe_hoistway_dimensions: "2200 mm W x 2570 mm D",
+	fe_car_dimensions: "1500 mm W x 1800 mm D x 2200 mm H",
+	fe_standard_features:
+		"Up/down arrow and floor position indicator at all landings & inside cabin, Manual Rescue Operation, Automatic Rescue operation in case of power failure, Auto Fan Cut Off, Emergency Light, Fireman Switch, Alarm Bell, Overload Indicator",
+	fe_safety_compliance:
+		"Safety Limit Switches. ISI Specification Lift Duty Rope. Safety Governor Device, Safety Buffers. Trap Door in Machine Room",
+	fe_cfo_compliance:
+		"Two Way intercom in Car and at all Landings\nIOT Based Control Panel System\nEmergency Fireman Switch\nAll Electrical Cable of lifts – Fire Retardant with Low Smoke type\nAll Landing Doors are provided with Vision Panel.\nTwo Separate 2 hours fire resistance Test certificate shall be provided for Door Material & Glass.",
+	fe_commercial_specs: "Supply & Installation of 1000kgs - 2.0mps - 37 stops",
+	fe_qty: 1,
+	fe_rate_per_elevator: 8700000,
+	fe_gst_amount: 1566000,
+	fe_total_price: 10266000,
+	fe_terms_of_payment:
+		"30% Advance along with Work Order.\n30% against approved Drawing\n30% Against Intimation of Material Readiness before Delivery\n10% Against Completion of Work & Hand Over.",
+	fe_delivery_erection:
+		"Delivery of material within 16 weeks from Advance Receipt and Approved Drawing.\nErection within 12 Weeks from Lift Shaft ready after Work Order Confirmation",
+	fe_free_maintenance:
+		"12 months Free Maintenance from Completion of Erection.\nFurther Comprehensive Maintenance charges will be 5% on contract value yearly.",
+	fe_client_scope:
+		"Scaffolding for Erection as per Drawing submitted by SCL\nMinor Civil Works as required\nLift Shaft White Wash and Light Bulkheads\nProvide Temporary Store Room at site for Material and Tools\nFront wall for the entrance & decorative architrave\nElectrical power supply while working & for operation of the lift\nElectrical cabling along with ELCB & Main Switches near the Control Panel\nWarai / Mathadi Charges",
+	fe_general_terms:
+		"Order Process will be started only after Advance Received from Client.\nLift Shaft to be CLEAR as per Site Requirement points shared by SCL to Client.\nErection will be started after Material Payment is received from Client.",
+};
+
+function recalc_fire_evac_totals(frm) {
+	const qty = flt(frm.doc.fe_qty || 1);
+	const rate = flt(frm.doc.fe_rate_per_elevator);
+	const subtotal = qty * rate;
+	const gst = flt(subtotal * 0.18, 2);
+	frm.set_value("fe_gst_amount", gst);
+	frm.set_value("fe_total_price", flt(subtotal + gst, 2));
+}
+
 function apply_lift_type_defaults(frm) {
 	if (frm.doc.lift_type === "Construction Lift") {
 		apply_construction_lift_defaults(frm);
 	} else if (frm.doc.lift_type === "Reinstalling of Construction Lift") {
 		for (const [field, value] of Object.entries(REINSTALL_LIFT_DEFAULTS)) {
+			if (!frm.doc[field]) frm.set_value(field, value);
+		}
+	} else if (frm.doc.lift_type === "Fire Evacuation Lift") {
+		for (const [field, value] of Object.entries(FIRE_EVAC_LIFT_DEFAULTS)) {
 			if (!frm.doc[field]) frm.set_value(field, value);
 		}
 	}
@@ -102,6 +161,12 @@ frappe.ui.form.on("Quotation", {
 	},
 	lift_type(frm) {
 		apply_lift_type_defaults(frm);
+	},
+	fe_qty(frm) {
+		recalc_fire_evac_totals(frm);
+	},
+	fe_rate_per_elevator(frm) {
+		recalc_fire_evac_totals(frm);
 	},
 	party_name(frm) {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
