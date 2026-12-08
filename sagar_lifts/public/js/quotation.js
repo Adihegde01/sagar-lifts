@@ -105,6 +105,86 @@ const FIRE_EVAC_LIFT_DEFAULTS = {
 		"Order Process will be started only after Advance Received from Client.\nLift Shaft to be CLEAR as per Site Requirement points shared by SCL to Client.\nErection will be started after Material Payment is received from Client.",
 };
 
+const STD_LIFT_COMMON_DEFAULTS = {
+	sl_controller_type: "Microprocessor Based -110 Volts",
+	sl_power_supply: "400/415 Volts (3 Phase AC), 50 cycle, Alternating current",
+	sl_lighting_supply: "230 Volts, Single Phase, 50 cycles.",
+	sl_operation: "Full collective operation (Simplex)",
+	sl_car_group: "One car (Simplex)",
+	sl_car_finish: "MS Powder Coated Finish with False Ceiling, Blower Fan & Light",
+	sl_flooring: "Aluminum Chequered plate flooring",
+	sl_pit_depth: "1500mm",
+	sl_overhead: "4200 mm",
+	sl_standard_features:
+		"Up/down arrow and floor position indicator at all landings & inside cabin, Manual Rescue Operation, Automatic Rescue operation in case of power failure, Auto Fan Cut Off, Emergency Light, Fireman Switch, Alarm Bell, Overload Indicator",
+	sl_qty: 1,
+	sl_terms_of_payment:
+		"50% Advance along with Work Order.\n40% Against Material Delivery before Starting Erection.\n10% Against Completion of Work & Hand Over.",
+	sl_delivery_erection: "60 days for supply of the material after approval of technical drawing & 30 days for Erection",
+	sl_free_maintenance:
+		"12 months Free Maintenance from Completion of Erection.\nFurther Comprehensive Maintenance charges will be 5% on contract value",
+	sl_client_scope:
+		"Scaffolding for Erection as per Drawing submitted by SCL\nMinor Civil Works as required\nLift Shaft White Wash and Light Bulkheads\nProvide Temporary Store Room at site for Material and Tools\nFront wall for the entrance & decorative architrave\nElectrical power supply while working & for operation of the lift\nElectrical cabling along with ELCB & Main Switches near the Control Panel",
+	sl_general_terms:
+		"Order Process will be started only after Advance Received from Client.\nLift Shaft to be CLEAR as per Site Requirement points shared by SCL to Client.\nErection will be started after Material Payment is received from Client.",
+};
+
+const STD_LIFT_PRESETS = {
+	"Passenger Lift": {
+		...STD_LIFT_COMMON_DEFAULTS,
+		sl_product: "Passenger Elevator - P1-MRL-Gearless Machine",
+		sl_capacity: "816 Kg, 12 persons",
+		sl_speed: "1.0 mps",
+		sl_rise: "About 19 mtr B,G,1,2,3,4",
+		sl_stops_openings: "6 Stops / 6 Opening - all opening same side",
+		sl_machine: "Gearless Machine Placed in the Hoistway",
+		sl_car_door_finish: "Automatic Centre Opening MS Powder Coated Finish",
+		sl_landing_doors_finish: "Automatic Centre Opening MS Powder Coated Finish",
+		sl_hoistway_dimensions: "2000 mm W x 1850 mm D",
+		sl_car_dimensions: "1550 mm W x 1200 mm D x 2100 mm H",
+		sl_door_type: "Automatic Door",
+		sl_door_opening: "900 mm W x 2000 mm H",
+		sl_commercial_specs: "Supply & Installation of 816kgs - 1mps - 6 stops",
+	},
+	"Goods Lift": {
+		...STD_LIFT_COMMON_DEFAULTS,
+		sl_product: "Goods Elevator - PL-MR-Geared Machine",
+		sl_capacity: "1500 Kg",
+		sl_speed: "0.33 mps",
+		sl_rise: "About 19 mtr B,G,1,2,3,4",
+		sl_stops_openings: "6 Stops / 6 Opening - (B,1,2,3,4 - Front Opening & G - Adjacent Opening)",
+		sl_machine: "Geared Machine Placed Directly above Hoistway in Machine room",
+		sl_car_door_finish: "MS Painted Collapsible gate with frame",
+		sl_landing_doors_finish: "MS Painted Collapsible gate with frame",
+		sl_hoistway_dimensions: "3000 mm W x 2750 mm D",
+		sl_car_dimensions: "2000 mm W x 2400 mm D x 2100 mm H",
+		sl_door_type: "Manual Door",
+		sl_door_opening: "1900 mm W x 2100 mm H",
+		sl_commercial_specs: "Supply & Installation of 1500kgs - 0.33mps - 6 stops",
+	},
+	"Home Lift": {
+		...STD_LIFT_COMMON_DEFAULTS,
+		sl_product: "Home Elevator - Hydraulic / MRL",
+	},
+	"Car Lift": {
+		...STD_LIFT_COMMON_DEFAULTS,
+		sl_product: "Car Elevator - Hydraulic",
+	},
+	"Dumb Waiter Lift": {
+		...STD_LIFT_COMMON_DEFAULTS,
+		sl_product: "Dumb Waiter Elevator",
+	},
+};
+
+function recalc_std_lift_totals(frm) {
+	const qty = flt(frm.doc.sl_qty || 1);
+	const rate = flt(frm.doc.sl_rate_per_elevator);
+	const subtotal = qty * rate;
+	const gst = flt(subtotal * 0.18, 2);
+	frm.set_value("sl_gst_amount", gst);
+	frm.set_value("sl_total_price", flt(subtotal + gst, 2));
+}
+
 function recalc_fire_evac_totals(frm) {
 	const qty = flt(frm.doc.fe_qty || 1);
 	const rate = flt(frm.doc.fe_rate_per_elevator);
@@ -123,6 +203,10 @@ function apply_lift_type_defaults(frm) {
 		}
 	} else if (frm.doc.lift_type === "Fire Evacuation Lift") {
 		for (const [field, value] of Object.entries(FIRE_EVAC_LIFT_DEFAULTS)) {
+			if (!frm.doc[field]) frm.set_value(field, value);
+		}
+	} else if (STD_LIFT_PRESETS[frm.doc.lift_type]) {
+		for (const [field, value] of Object.entries(STD_LIFT_PRESETS[frm.doc.lift_type])) {
 			if (!frm.doc[field]) frm.set_value(field, value);
 		}
 	}
@@ -167,6 +251,12 @@ frappe.ui.form.on("Quotation", {
 	},
 	fe_rate_per_elevator(frm) {
 		recalc_fire_evac_totals(frm);
+	},
+	sl_qty(frm) {
+		recalc_std_lift_totals(frm);
+	},
+	sl_rate_per_elevator(frm) {
+		recalc_std_lift_totals(frm);
 	},
 	party_name(frm) {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
