@@ -30,32 +30,57 @@ def make_sales_order(source_name: str, target_doc=None, args=None):
 def _pick_address_source(lead=None, quotation_request=None):
 	"""Gather site address + GST fields from Quotation Request, Lead, and Scout Report."""
 	data = {}
-	fields = [
-		"site_name",
-		"gstin",
-		"gst_category",
-		"site_pin_code",
-		"site_address_line_1",
-		"site_address_line_2",
-		"site_city",
-		"site_state",
-		"site_country",
-	]
 	if quotation_request and frappe.db.exists("SL Quotation Request", quotation_request):
-		qr = frappe.db.get_value("SL Quotation Request", quotation_request, fields, as_dict=True) or {}
-		data.update({k: v for k, v in qr.items() if v})
+		qr = (
+			frappe.db.get_value(
+				"SL Quotation Request",
+				quotation_request,
+				["site_name", "developer_gstin", "site_address", "site_city"],
+				as_dict=True,
+			)
+			or {}
+		)
+		if qr.get("site_name"):
+			data["site_name"] = qr["site_name"]
+		if qr.get("developer_gstin"):
+			data["gstin"] = qr["developer_gstin"]
+		if qr.get("site_address"):
+			data["site_address_line_1"] = qr["site_address"]
+		if qr.get("site_city"):
+			data["site_city"] = qr["site_city"]
+
 	if lead and frappe.db.exists("Lead", lead):
-		ld = frappe.db.get_value("Lead", lead, [*fields, "scout_report_reference"], as_dict=True) or {}
-		for k in fields:
-			if not data.get(k) and ld.get(k):
-				data[k] = ld.get(k)
+		ld = (
+			frappe.db.get_value(
+				"Lead",
+				lead,
+				["site_name", "developer_gstin", "site_address", "site_city", "scout_report_reference"],
+				as_dict=True,
+			)
+			or {}
+		)
+		data.setdefault("site_name", ld.get("site_name"))
+		data.setdefault("gstin", ld.get("developer_gstin"))
+		data.setdefault("site_address_line_1", ld.get("site_address"))
+		data.setdefault("site_city", ld.get("site_city"))
 		sr_name = ld.get("scout_report_reference")
 		if sr_name and frappe.db.exists("SL Scout Report", sr_name):
-			sr = frappe.db.get_value("SL Scout Report", sr_name, fields, as_dict=True) or {}
-			for k in fields:
+			sr_fields = [
+				"site_name",
+				"gstin",
+				"gst_category",
+				"site_pin_code",
+				"site_address_line_1",
+				"site_address_line_2",
+				"site_city",
+				"site_state",
+				"site_country",
+			]
+			sr = frappe.db.get_value("SL Scout Report", sr_name, sr_fields, as_dict=True) or {}
+			for k in sr_fields:
 				if not data.get(k) and sr.get(k):
 					data[k] = sr.get(k)
-	return data
+	return {k: v for k, v in data.items() if v}
 
 
 def ensure_customer_address(customer, lead=None, quotation_request=None):
@@ -88,7 +113,9 @@ def ensure_customer_address(customer, lead=None, quotation_request=None):
 			_sync_customer_gst(customer, data)
 			return addr.name
 
-	if not (data.get("site_address_line_1") and data.get("site_city")):
+	country = data.get("site_country") or "India"
+	if not (data.get("site_address_line_1") and data.get("site_city")) or (country == "India" and not data.get("site_state")):
+		_sync_customer_gst(customer, data)
 		return None
 
 	addr_doc = frappe.get_doc({
