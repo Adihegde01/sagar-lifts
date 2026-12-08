@@ -225,7 +225,7 @@ NOTIFICATIONS = [
 		"name": "SL Incentive Record Created",
 		"document_type": "SL Incentive Record",
 		"event": "New",
-		"subject": "Your Incentive for Order {{ doc.sales_order }} Has Been Recorded",
+		"subject": "Your Incentive for {{ doc.developer_name or doc.quotation_request_reference or doc.name }} Has Been Recorded",
 		"recipients": [
 			_field("scouter_name"),
 			_field("caller_name"),

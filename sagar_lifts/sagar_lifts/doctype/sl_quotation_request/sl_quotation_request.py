@@ -101,7 +101,6 @@ def get_incentive_record_values(quotation_request):
 				as_dict=True,
 			)
 			if so:
-				values["sales_order"] = so.name
 				values["order_confirmation_date"] = so.transaction_date
 				values["contract_value"] = so.grand_total or values.get("contract_value")
 
