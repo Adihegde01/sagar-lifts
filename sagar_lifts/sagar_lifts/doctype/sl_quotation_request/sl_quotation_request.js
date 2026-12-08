@@ -20,6 +20,23 @@ frappe.ui.form.on("SL Quotation Request", {
 				});
 			}, __("Create"));
 		}
+
+		if (
+			!frm.is_new() &&
+			(frappe.user.has_role("SL Admin") || frappe.user.has_role("SL Sales Admin")) &&
+			frappe.model.can_create("SL Incentive Record")
+		) {
+			frm.add_custom_button(__("SL Incentive Record"), () => {
+				frappe
+					.call(
+						"sagar_lifts.sagar_lifts.doctype.sl_quotation_request.sl_quotation_request.get_incentive_record_values",
+						{ quotation_request: frm.doc.name }
+					)
+					.then(({ message }) => {
+						frappe.new_doc("SL Incentive Record", message || {});
+					});
+			}, __("Create"));
+		}
 	},
 	lead_reference(frm) {
 		if (!frm.doc.lead_reference) return;
