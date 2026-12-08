@@ -531,7 +531,7 @@ CUSTOM_FIELDS = {
 			"fieldname": "sl_quotation_follow_up_section",
 			"label": "Caller Follow Up",
 			"fieldtype": "Section Break",
-			"insert_after": "quotation_request",
+			"insert_after": "amended_from",
 		},
 		{
 			"fieldname": "assigned_caller",
