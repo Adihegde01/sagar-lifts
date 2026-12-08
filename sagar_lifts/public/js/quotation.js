@@ -274,6 +274,9 @@ frappe.ui.form.on("Quotation", {
 		}
 	},
 	refresh(frm) {
+		if (frm.doc.docstatus === 0) {
+			setTimeout(() => frm.remove_custom_button(__("Opportunity"), __("Get Items From")), 0);
+		}
 		if (frm.is_new()) {
 			if (frm.doc.valid_till) {
 				setTimeout(() => {
