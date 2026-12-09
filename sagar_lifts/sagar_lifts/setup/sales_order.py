@@ -1541,4 +1541,54 @@ def setup_sales_order_customization():
 			},
 			is_system_generated=True,
 		)
+
+	import json
+
+	all_fields = [f.fieldname for f in frappe.get_meta("Sales Order", cached=False).fields]
+	front = [
+		"sl_lift_order_tab",
+		"customer_section",
+		"column_break0",
+		"company",
+		"naming_series",
+		"customer",
+		"customer_name",
+		"column_break_7",
+		"order_type",
+		"transaction_date",
+		"transaction_time",
+		"delivery_date",
+		"column_break1",
+		"tax_id",
+		"skip_delivery_note",
+		"has_unit_price_items",
+		"is_subcontracted",
+		"amended_from",
+		"sl_job_reference_section",
+		"job_number",
+		"sl_job_reference_col",
+		"job_name",
+		"quotation_reference",
+	]
+	front_present = [f for f in front if f in all_fields]
+	lift_start = all_fields.index("sl_lift_details_section") if "sl_lift_details_section" in all_fields else -1
+	lift_end = all_fields.index("service_notes") if "service_notes" in all_fields else -1
+	lift_body = (
+		[f for f in all_fields[lift_start : lift_end + 1] if f not in front_present]
+		if lift_start != -1 and lift_end != -1
+		else []
+	)
+	ordered_head = front_present + lift_body
+	rest = [f for f in all_fields if f not in ordered_head]
+	frappe.make_property_setter(
+		{
+			"doctype": "Sales Order",
+			"doctype_or_field": "DocType",
+			"property": "field_order",
+			"value": json.dumps(ordered_head + rest),
+			"property_type": "Text",
+		},
+		is_system_generated=True,
+	)
+
 	frappe.clear_cache(doctype="Sales Order")
