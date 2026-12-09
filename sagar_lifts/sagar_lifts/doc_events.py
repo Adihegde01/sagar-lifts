@@ -875,12 +875,11 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 		if qr:
 			lift_map = {
 				"Construction": "Construction Lift",
-				"Permanent": "Permanent Lift",
+				"Permanent": "Passenger Lift",
 				"Re-erection": "Reinstalling of Construction Lift",
-				"AMC Only": "AMC Only",
 			}
-			if qr.lift_type_required in lift_map:
-				out["lift_type"] = lift_map[qr.lift_type_required]
+			if qr.lift_type_required:
+				out["lift_type"] = lift_map.get(qr.lift_type_required, qr.lift_type_required)
 			if qr.required_capacity:
 				out["cl_capacity"] = qr.required_capacity
 			if qr.required_height:

@@ -182,7 +182,7 @@
    "label": "Lift Type Required",
    "fieldtype": "Select",
    "reqd": 1,
-   "options": "Construction\nPermanent\nRe-erection\nAMC Only"
+   "options": "Construction Lift\nReinstalling of Construction Lift\nFire Evacuation Lift\nHome Lift\nPassenger Lift\nGoods Lift\nCar Lift\nDumb Waiter Lift\nAMC Only"
   },
   {
    "fieldname": "number_of_lifts",
