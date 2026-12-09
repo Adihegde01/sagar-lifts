@@ -39,10 +39,6 @@ def get_lead_values(lead):
 		"required_height": ld.get("estimated_height_m"),
 		"approximate_budget": ld.get("estimated_contract_value"),
 		"scout_report_reference": ld.get("scout_report_reference"),
-		"caller_involved": 1 if ld.get("assigned_caller") else 0,
-		"caller_name": ld.get("assigned_caller"),
-		"senior_involved": 1 if ld.get("assigned_senior") else 0,
-		"senior_name": ld.get("assigned_senior"),
 	}
 	if values["scout_report_reference"]:
 		sr = frappe.get_doc("SL Scout Report", values["scout_report_reference"])
@@ -54,8 +50,6 @@ def get_lead_values(lead):
 			"budget_discussed": sr.budget_discussed,
 			"competitor_rates_known": 1 if sr.competitor_rate else 0,
 			"competitor_rate": sr.competitor_rate,
-			"scouter_involved": 1,
-			"scouter_name": sr.scouter_name,
 		})
 		values["number_of_lifts"] = values["number_of_lifts"] or sr.estimated_number_of_lifts
 		values["required_height"] = values["required_height"] or sr.estimated_height_needed
@@ -73,15 +67,23 @@ def get_incentive_record_values(quotation_request):
 		"developer_name": qr.developer_name,
 		"site_name": qr.site_name,
 		"quotation_reference": qr.quotation_reference,
-		"scouter_involved": qr.scouter_involved,
-		"scouter_name": qr.scouter_name,
-		"caller_involved": qr.caller_involved,
-		"caller_name": qr.caller_name,
-		"senior_involved": qr.senior_involved,
-		"senior_name": qr.senior_name,
-		"additional_member_1": qr.additional_team_member,
-		"notes": qr.notes_on_involvement,
 	}
+
+	if qr.lead_reference:
+		ld = frappe.db.get_value("Lead", qr.lead_reference, ["assigned_caller", "assigned_senior"], as_dict=True)
+		if ld:
+			if ld.assigned_caller:
+				values["caller_involved"] = 1
+				values["caller_name"] = ld.assigned_caller
+			if ld.assigned_senior:
+				values["senior_involved"] = 1
+				values["senior_name"] = ld.assigned_senior
+
+	if qr.scout_report_reference:
+		scouter = frappe.db.get_value("SL Scout Report", qr.scout_report_reference, "scouter_name")
+		if scouter:
+			values["scouter_involved"] = 1
+			values["scouter_name"] = scouter
 
 	if qr.quotation_reference:
 		qtn_total = frappe.db.get_value("Quotation", qr.quotation_reference, "grand_total")

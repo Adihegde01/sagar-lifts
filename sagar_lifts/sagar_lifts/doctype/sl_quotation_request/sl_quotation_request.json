@@ -45,16 +45,6 @@
   "key_decision_criteria",
   "payment_terms_expected_by_developer",
   "free_maintenance_expected",
-  "sb_incentive_eligibility",
-  "scouter_involved",
-  "scouter_name",
-  "caller_involved",
-  "caller_name",
-  "cb_incentive_eligibility",
-  "senior_involved",
-  "senior_name",
-  "additional_team_member",
-  "notes_on_involvement",
   "sb_admin_processing",
   "quotation_generated",
   "quotation_reference",
@@ -271,69 +261,6 @@
    "fieldname": "free_maintenance_expected",
    "label": "Free Maintenance Expected (months)",
    "fieldtype": "Int"
-  },
-  {
-   "fieldname": "sb_incentive_eligibility",
-   "fieldtype": "Section Break",
-   "label": "Incentive Eligibility",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "scouter_involved",
-   "label": "Scouter Involved",
-   "fieldtype": "Check",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "scouter_name",
-   "label": "Scouter Name",
-   "fieldtype": "Link",
-   "options": "User",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "caller_involved",
-   "label": "Caller Involved",
-   "fieldtype": "Check",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "caller_name",
-   "label": "Caller Name",
-   "fieldtype": "Link",
-   "options": "User",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cb_incentive_eligibility",
-   "fieldtype": "Column Break",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "senior_involved",
-   "label": "Senior Involved",
-   "fieldtype": "Check",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "senior_name",
-   "label": "Senior Name",
-   "fieldtype": "Link",
-   "options": "User",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "additional_team_member",
-   "label": "Additional Team Member",
-   "fieldtype": "Link",
-   "options": "User",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "notes_on_involvement",
-   "label": "Notes on Involvement",
-   "fieldtype": "Small Text",
-   "permlevel": 1
   },
   {
    "fieldname": "sb_admin_processing",
