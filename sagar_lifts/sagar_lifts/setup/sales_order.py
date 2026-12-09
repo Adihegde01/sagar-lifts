@@ -1401,7 +1401,28 @@ def _milestone_fields():
 	return fields
 
 
-CUSTOM_FIELDS["Sales Order"] += _milestone_fields()
+CUSTOM_FIELDS["Sales Order"] += _milestone_fields() + [
+	{
+		"fieldname": "quotation_reference",
+		"label": "Quotation Reference",
+		"fieldtype": "Link",
+		"options": "Quotation",
+		"read_only": 1,
+		"insert_after": "po_no",
+	},
+	{
+		"fieldname": "sl_incentive_tab",
+		"label": "Incentive",
+		"fieldtype": "Tab Break",
+		"insert_after": "connections_tab",
+	},
+	{
+		"fieldname": "sl_incentive_html",
+		"label": "Incentive Details",
+		"fieldtype": "HTML",
+		"insert_after": "sl_incentive_tab",
+	},
+]
 
 # tabSales Order sits near MariaDB's 64 KB row limit (every varchar(140) costs
 # 560 bytes), so short-valued fields get a realistic varchar length.

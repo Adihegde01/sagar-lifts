@@ -795,6 +795,52 @@ def _notify_senior_meeting(doc):
 
 
 @frappe.whitelist()
+def get_sales_order_incentive_details(sales_order=None, quotation=None):
+	"""Return Quotation Won status and linked SL Incentive Record details for a Sales Order."""
+	if sales_order and not quotation:
+		frappe.has_permission("Sales Order", "read", sales_order, throw=True)
+		quotation = frappe.db.get_value("Sales Order", sales_order, "quotation_reference") or frappe.db.get_value(
+			"Sales Order Item",
+			{"parent": sales_order, "prevdoc_docname": ["is", "set"]},
+			"prevdoc_docname",
+		)
+	if not quotation or not frappe.db.exists("Quotation", quotation):
+		return {"quotation": None, "is_won": False, "record": None}
+
+	qtn_status = frappe.db.get_value("Quotation", quotation, "status")
+	is_won = qtn_status in ("Won", "Ordered")
+	if not is_won:
+		return {"quotation": quotation, "quotation_status": qtn_status, "is_won": False, "record": None}
+
+	rec_name = frappe.db.get_value(
+		"SL Incentive Record",
+		{"quotation_reference": quotation, "docstatus": ["<", 2]},
+		"name",
+		order_by="creation desc",
+	)
+	if not rec_name:
+		qr_name = frappe.db.get_value("Quotation", quotation, "quotation_request")
+		if qr_name:
+			rec_name = frappe.db.get_value(
+				"SL Incentive Record",
+				{"quotation_request_reference": qr_name, "docstatus": ["<", 2]},
+				"name",
+				order_by="creation desc",
+			)
+
+	record = None
+	if rec_name:
+		record = frappe.get_doc("SL Incentive Record", rec_name).as_dict()
+
+	return {
+		"quotation": quotation,
+		"quotation_status": qtn_status,
+		"is_won": True,
+		"record": record,
+	}
+
+
+@frappe.whitelist()
 def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 	"""Record a completed call on a Lead, increment follow_up_count, and append a timeline Comment."""
 	frappe.has_permission("Lead", "write", lead, throw=True)

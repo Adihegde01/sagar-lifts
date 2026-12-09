@@ -14,6 +14,7 @@ from frappe.utils import today
 def make_sales_order(source_name: str, target_doc=None, args=None):
 	# hooks.override_whitelisted_methods — the Quotation's Create -> Sales Order button
 	so = erpnext_make_sales_order(source_name, target_doc, args)
+	so.quotation_reference = source_name
 	fill_from_crm(so, source_name)
 	if so.get("customer"):
 		lead, _opp = crm_sources(source_name)
