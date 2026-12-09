@@ -1485,4 +1485,39 @@ def setup_sales_order_customization():
 		"Property Setter",
 		{"doc_type": "Sales Order", "field_name": "naming_series", "property": ["in", ("options", "default")]},
 	)
+	for field in ("items", "currency", "selling_price_list"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Sales Order",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "reqd",
+				"value": "0",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
+	for field in (
+		"is_subcontracted",
+		"currency_and_price_list",
+		"currency",
+		"selling_price_list",
+		"ignore_pricing_rule",
+		"items_section",
+		"scan_barcode",
+		"set_warehouse",
+		"items",
+		"total_qty",
+	):
+		frappe.make_property_setter(
+			{
+				"doctype": "Sales Order",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "hidden",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
 	frappe.clear_cache(doctype="Sales Order")
