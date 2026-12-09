@@ -332,6 +332,8 @@ scheduler_events = {
 		"sagar_lifts.sagar_lifts.tasks.reopen_expired_quotations",
 	],
 	"cron": {
+		# Daily 09:00 — notify callers of clients due for follow-up today
+		"0 9 * * *": ["sagar_lifts.sagar_lifts.setup.sales_reminders.send_daily_caller_followup_notifications"],
 		# Mondays 09:00 — weekly CL / Accounts Caller review reminders to SL Admin
 		"0 9 * * 1": [
 			"sagar_lifts.sagar_lifts.collection.send_weekly_review_reminders",
