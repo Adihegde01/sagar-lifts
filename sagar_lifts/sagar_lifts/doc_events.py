@@ -605,7 +605,9 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 	if not doc.get("assigned_caller"):
 		caller = None
 		if doc.get("quotation_request"):
-			caller = frappe.db.get_value("SL Quotation Request", doc.quotation_request, "caller_name")
+			qr_lead = frappe.db.get_value("SL Quotation Request", doc.quotation_request, "lead_reference")
+			if qr_lead:
+				caller = frappe.db.get_value("Lead", qr_lead, "assigned_caller")
 		if not caller and doc.quotation_to == "Lead" and doc.party_name:
 			caller = frappe.db.get_value("Lead", doc.party_name, "assigned_caller")
 		if caller:
@@ -705,7 +707,14 @@ def reassign_lead_caller(lead, caller, reason=None):
 
 
 def quotation_sync_caller_assignment(doc, method=None):
-	"""When assigned_caller is set/changed directly on a Quotation, create a ToDo and Comment."""
+	"""When assigned_caller or senior_meeting_required/assigned_senior is set/changed on Quotation, create ToDo & notify."""
+	if doc.get("senior_meeting_required") and doc.get("assigned_senior") and (
+		doc.has_value_changed("senior_meeting_required")
+		or doc.has_value_changed("assigned_senior")
+		or doc.has_value_changed("senior_meeting_date")
+	):
+		_notify_senior_meeting(doc)
+
 	if doc.flags.get("skip_quotation_caller_sync"):
 		return
 	caller = doc.get("assigned_caller")
@@ -733,6 +742,56 @@ def quotation_sync_caller_assignment(doc, method=None):
 		f"<b>Follow-up assigned to {frappe.utils.escape_html(caller_name)}</b>"
 		+ (f" (Due: {frappe.utils.formatdate(doc.next_follow_up_date)})" if doc.get("next_follow_up_date") else ""),
 	)
+
+
+def _notify_senior_meeting(doc):
+	"""Send system + email notification to the Assigned Senior when Senior Meeting Required is set."""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+
+	senior = doc.get("assigned_senior")
+	if not senior:
+		return
+
+	label = doc.get("customer_name") or doc.get("party_name") or doc.name
+	meeting_date = (
+		frappe.utils.formatdate(doc.senior_meeting_date) if doc.get("senior_meeting_date") else "Not specified"
+	)
+	notes = (doc.get("senior_meeting_notes") or "").strip()
+	subject = f"Senior Meeting Required: {label} ({doc.name})"
+	message = (
+		f"<p>A senior meeting has been requested for Quotation <b>{frappe.utils.escape_html(doc.name)}</b> "
+		f"({frappe.utils.escape_html(label)}).</p>"
+		f"<p><b>Meeting Date:</b> {frappe.utils.escape_html(meeting_date)}</p>"
+		+ (f"<p><b>Notes:</b> {frappe.utils.escape_html(notes)}</p>" if notes else "")
+	)
+
+	enqueue_create_notification(
+		[senior],
+		{
+			"type": "Alert",
+			"subject": subject,
+			"email_content": message,
+			"document_type": "Quotation",
+			"document_name": doc.name,
+		},
+	)
+	if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+		frappe.sendmail(recipients=[senior], subject=subject, message=message)
+
+	if not frappe.db.exists("ToDo", {
+		"reference_type": "Quotation",
+		"reference_name": doc.name,
+		"allocated_to": senior,
+		"status": "Open",
+	}):
+		frappe.get_doc({
+			"doctype": "ToDo",
+			"allocated_to": senior,
+			"reference_type": "Quotation",
+			"reference_name": doc.name,
+			"date": doc.get("senior_meeting_date") or today(),
+			"description": notes or f"Senior meeting required for {label} ({doc.name})",
+		}).insert(ignore_permissions=True)
 
 
 @frappe.whitelist()
