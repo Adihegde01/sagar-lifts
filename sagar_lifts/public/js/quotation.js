@@ -218,6 +218,10 @@ frappe.ui.form.on("Quotation", {
 			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
 			filters: { role: "SL Caller" },
 		}));
+		frm.set_query("assigned_senior", () => ({
+			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+			filters: { role: "SL Sales Senior" },
+		}));
 	},
 	onload(frm) {
 		if (frm.is_new() && !frm.doc.taxes_and_charges) {
