@@ -762,11 +762,16 @@ def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 		if next_follow_up_date
 		else ""
 	)
-	doc.add_comment(
-		"Comment",
-		f"<b>Call #{call_no}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
-		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
-	)
+	frappe.flags.sl_skip_comment_notify = True
+	try:
+		doc.add_comment(
+			"Comment",
+			f"<b>Call #{call_no}</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+			f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
+		)
+	finally:
+		frappe.flags.sl_skip_comment_notify = False
+	_notify_followup_activity(doc, f"Call #{call_no} logged on Lead {doc.lead_name or doc.name}", notes.strip())
 	return {"follow_up_count": call_no}
 
 
@@ -832,10 +837,19 @@ def log_quotation_followup(quotation, notes, next_follow_up_date=None):
 		if next_follow_up_date
 		else ""
 	)
-	doc.add_comment(
-		"Comment",
-		f"<b>Quotation Follow-up</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
-		f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
+	frappe.flags.sl_skip_comment_notify = True
+	try:
+		doc.add_comment(
+			"Comment",
+			f"<b>Quotation Follow-up</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+			f"{frappe.utils.escape_html(notes.strip())}{next_fu}",
+		)
+	finally:
+		frappe.flags.sl_skip_comment_notify = False
+	_notify_followup_activity(
+		doc,
+		f"Follow-up logged on Quotation {doc.customer_name or doc.name}",
+		notes.strip(),
 	)
 
 
@@ -965,6 +979,51 @@ def get_incentive_record_values_from_quotation(quotation):
 			values["scouter_name"] = scouter
 
 	return {k: v for k, v in values.items() if v}
+
+
+def _notify_followup_activity(doc, subject, details=""):
+	"""Send an in-app notification for follow-up activity on Lead or Quotation."""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+
+	recipients = set()
+	for field in ("assigned_caller", "assigned_senior", "owner"):
+		if doc.get(field):
+			recipients.add(doc.get(field))
+	for role in ("SL Sales Supervisor", "SL Sales Admin"):
+		recipients.update(get_users_with_role(role))
+	recipients.discard(frappe.session.user)
+	recipients = [u for u in recipients if u and u != "Guest"]
+	if not recipients:
+		return
+
+	enqueue_create_notification(
+		recipients,
+		{
+			"type": "Alert",
+			"subject": subject,
+			"email_content": frappe.utils.escape_html(details or subject),
+			"document_type": doc.doctype,
+			"document_name": doc.name,
+		},
+	)
+
+
+def comment_notify_followup(doc, method=None):
+	"""Trigger a follow-up notification when a user posts a Comment on Lead or Quotation."""
+	if frappe.flags.get("sl_skip_comment_notify"):
+		return
+	if doc.comment_type != "Comment" or doc.reference_doctype not in ("Lead", "Quotation"):
+		return
+	if not doc.reference_name or not frappe.db.exists(doc.reference_doctype, doc.reference_name):
+		return
+	target = frappe.get_doc(doc.reference_doctype, doc.reference_name)
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	label = target.get("lead_name") or target.get("customer_name") or target.name
+	_notify_followup_activity(
+		target,
+		f"New follow-up comment by {user_name} on {doc.reference_doctype} {label}",
+		frappe.utils.strip_html(doc.content or ""),
+	)
 
 
 from frappe.email.doctype.notification.notification import Notification

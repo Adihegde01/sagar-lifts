@@ -1409,6 +1409,7 @@ def setup_sales_module_crm_fields():
 		"terms_tab",
 		"more_info_tab",
 		"connections_tab",
+		"valid_till",
 		"currency_and_price_list",
 		"currency",
 		"selling_price_list",
