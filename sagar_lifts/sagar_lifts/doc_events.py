@@ -905,6 +905,68 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 	return out
 
 
+@frappe.whitelist()
+def get_incentive_record_values_from_quotation(quotation):
+	"""Return SL Incentive Record defaults pre-filled from a Quotation and its linked records."""
+	frappe.has_permission("Quotation", "read", quotation, throw=True)
+	qtn = frappe.get_doc("Quotation", quotation)
+	values = {
+		"quotation_reference": qtn.name,
+		"quotation_request_reference": qtn.get("quotation_request"),
+		"developer_name": qtn.customer_name or qtn.party_name,
+		"contract_value": qtn.get("fe_total_price") or qtn.get("sl_total_price") or qtn.grand_total,
+	}
+
+	if qtn.get("assigned_caller"):
+		values["caller_involved"] = 1
+		values["caller_name"] = qtn.assigned_caller
+	if qtn.get("assigned_senior"):
+		values["senior_involved"] = 1
+		values["senior_name"] = qtn.assigned_senior
+
+	qr_name = qtn.get("quotation_request")
+	lead_name = qtn.party_name if qtn.quotation_to == "Lead" else None
+	scout_report = None
+
+	if qr_name and frappe.db.exists("SL Quotation Request", qr_name):
+		qr = frappe.db.get_value(
+			"SL Quotation Request",
+			qr_name,
+			["developer_name", "site_name", "lead_reference", "scout_report_reference"],
+			as_dict=True,
+		)
+		if qr:
+			values["developer_name"] = qr.developer_name or values.get("developer_name")
+			values["site_name"] = qr.site_name
+			lead_name = lead_name or qr.lead_reference
+			scout_report = qr.scout_report_reference
+
+	if lead_name and frappe.db.exists("Lead", lead_name):
+		ld = frappe.db.get_value(
+			"Lead",
+			lead_name,
+			["site_name", "assigned_caller", "assigned_senior", "scout_report_reference"],
+			as_dict=True,
+		)
+		if ld:
+			values["site_name"] = values.get("site_name") or ld.site_name
+			if not values.get("caller_name") and ld.assigned_caller:
+				values["caller_involved"] = 1
+				values["caller_name"] = ld.assigned_caller
+			if not values.get("senior_name") and ld.assigned_senior:
+				values["senior_involved"] = 1
+				values["senior_name"] = ld.assigned_senior
+			scout_report = scout_report or ld.scout_report_reference
+
+	if scout_report and frappe.db.exists("SL Scout Report", scout_report):
+		scouter = frappe.db.get_value("SL Scout Report", scout_report, "scouter_name")
+		if scouter:
+			values["scouter_involved"] = 1
+			values["scouter_name"] = scouter
+
+	return {k: v for k, v in values.items() if v}
+
+
 from frappe.email.doctype.notification.notification import Notification
 
 

@@ -311,6 +311,21 @@ frappe.ui.form.on("Quotation", {
 			});
 		}
 
+		if (
+			(frappe.user.has_role("SL Admin") || frappe.user.has_role("SL Sales Admin")) &&
+			frappe.model.can_create("SL Incentive Record")
+		) {
+			frm.add_custom_button(__("SL Incentive Record"), () => {
+				frappe
+					.call("sagar_lifts.sagar_lifts.doc_events.get_incentive_record_values_from_quotation", {
+						quotation: frm.doc.name,
+					})
+					.then(({ message }) => {
+						frappe.new_doc("SL Incentive Record", message || {});
+					});
+			}, __("Create"));
+		}
+
 		if (frm.doc.docstatus === 1) {
 			setTimeout(() => frm.remove_custom_button(__("Update Items")), 0);
 		}
