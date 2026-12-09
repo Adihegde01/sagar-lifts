@@ -60,6 +60,18 @@ PROPERTY_SETTERS = [
 		"property": "default",
 		"value": "SL/.SL_FY./.###",
 	},
+	{
+		"doctype": "Quotation",
+		"fieldname": "naming_series",
+		"property": "options",
+		"value": "SCL/.SL_FY./.####\nSAL-QTN-.YYYY.-",
+	},
+	{
+		"doctype": "Quotation",
+		"fieldname": "naming_series",
+		"property": "default",
+		"value": "SCL/.SL_FY./.####",
+	},
 ]
 
 
