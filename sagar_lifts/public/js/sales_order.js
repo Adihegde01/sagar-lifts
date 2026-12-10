@@ -114,6 +114,18 @@ frappe.ui.form.on("Sales Order", {
 				.then(({ message }) => message && !frm.doc.job_number && frm.set_value("job_number", message));
 		}
 	},
+	contract_value(frm) {
+		if (flt(frm.doc.contract_value) > 0) {
+			frappe
+				.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
+					amount: frm.doc.contract_value,
+					currency: frm.doc.currency || "INR",
+				})
+				.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
+		} else {
+			frm.set_value("contract_value_in_words", "");
+		}
+	},
 	refresh(frm) {
 		render_incentive_tab(frm);
 		if (frm.doc.docstatus === 1) {

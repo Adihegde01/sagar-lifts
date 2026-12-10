@@ -71,11 +71,17 @@ def next_job_number(naming_series: str) -> str:
 
 
 def sales_order_validate_contract_value(doc, method=None):
-	# "Contract Value" (No-Code Guide 9.1) is the order's own grand total —
-	# no separate field, so it can never drift from the actual line items.
-	# Required + non-zero, same as any other mandatory field.
-	if not doc.grand_total:
-		frappe.throw(_("Contract Value (the order total) cannot be zero"))
+	if not flt(doc.get("contract_value")) and flt(doc.get("grand_total")):
+		doc.contract_value = doc.grand_total
+	if not flt(doc.get("contract_value")):
+		frappe.throw(_("Contract Value cannot be zero"))
+	if flt(doc.get("contract_value")) and not doc.get("contract_value_in_words"):
+		doc.contract_value_in_words = frappe.utils.money_in_words(doc.contract_value, doc.currency or "INR")
+
+
+@frappe.whitelist()
+def get_amount_in_words(amount, currency="INR"):
+	return frappe.utils.money_in_words(flt(amount), currency or "INR") if flt(amount) > 0 else ""
 
 
 def sales_order_set_collection_lead(doc, method=None):

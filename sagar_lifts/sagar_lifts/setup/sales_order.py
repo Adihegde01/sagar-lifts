@@ -465,8 +465,9 @@ CUSTOM_FIELDS = {
 			"fieldname": "contract_value",
 			"label": "Contract Value (₹)",
 			"fieldtype": "Currency",
-			"read_only": 1,
-			"description": "The order's Grand Total, copied on save",
+			"reqd": 1,
+			"read_only": 0,
+			"description": "Enter the order's Contract Value (₹)",
 			"insert_after": "sl_commercial_terms_section",
 		},
 		{
@@ -477,8 +478,8 @@ CUSTOM_FIELDS = {
 			# Text-type columns store off-page — they don't count toward
 			# MariaDB's 64 KB row-size limit the way a Data/varchar does.
 			"fieldtype": "Small Text",
-			"read_only": 1,
-			"description": "Auto-filled from Contract Value on save",
+			"read_only": 0,
+			"description": "Auto-filled from Contract Value",
 			"insert_after": "contract_value",
 		},
 		{
