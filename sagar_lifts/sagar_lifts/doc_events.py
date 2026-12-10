@@ -1023,8 +1023,6 @@ def log_quotation_followup(quotation, notes, next_follow_up_date=None):
 @frappe.whitelist()
 def request_remark_update(doctype, name, notes):
 	"""Allow Sales Senior to ask Supervisor / Caller to update remarks on Lead or Quotation."""
-	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-
 	if doctype not in ("Lead", "Quotation"):
 		frappe.throw(_("Unsupported DocType: {0}").format(doctype))
 	frappe.has_permission(doctype, "read", name, throw=True)
@@ -1034,17 +1032,33 @@ def request_remark_update(doctype, name, notes):
 	doc = frappe.get_doc(doctype, name)
 	user_name = frappe.utils.get_fullname(frappe.session.user)
 	clean_notes = notes.strip()
-	doc.add_comment(
-		"Comment",
-		f"<b>Remark Update Requested by {frappe.utils.escape_html(user_name)}</b>:<br>"
-		f"{frappe.utils.escape_html(clean_notes)}",
-	)
+	frappe.flags.sl_skip_comment_notify = True
+	try:
+		doc.add_comment(
+			"Comment",
+			f"<b>Remark Update Requested by {frappe.utils.escape_html(user_name)}</b>:<br>"
+			f"{frappe.utils.escape_html(clean_notes)}",
+		)
+	finally:
+		frappe.flags.sl_skip_comment_notify = False
 
 	recipients = set(get_users_with_role("SL Sales Supervisor"))
 	if doc.get("assigned_caller"):
 		recipients.add(doc.get("assigned_caller"))
+	if doctype == "Quotation" and doc.get("quotation_to") == "Lead" and doc.get("party_name"):
+		lead_caller = frappe.db.get_value("Lead", doc.get("party_name"), "assigned_caller")
+		if lead_caller:
+			recipients.add(lead_caller)
+	recipients.update(doc.get_assigned_users())
+	if doc.get("owner"):
+		recipients.add(doc.get("owner"))
 	recipients.discard(frappe.session.user)
 	recipients = [u for u in recipients if u and u != "Guest"]
+	if not recipients:
+		recipients = [
+			u for u in get_users_with_role("SL Sales Admin")
+			if u and u != "Guest" and u != frappe.session.user
+		]
 	if recipients:
 		label = doc.get("lead_name") or doc.get("customer_name") or doc.name
 		subject = f"Remark Update Requested: {doctype} {label} ({doc.name})"
@@ -1053,19 +1067,12 @@ def request_remark_update(doctype, name, notes):
 			f"{doctype} <b>{frappe.utils.escape_html(doc.name)}</b>:</p>"
 			f"<p>{frappe.utils.escape_html(clean_notes)}</p>"
 		)
-		enqueue_create_notification(
-			recipients,
-			{"type": "Alert", "subject": subject, "email_content": message, "document_type": doctype, "document_name": doc.name},
-		)
-		if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
-			frappe.sendmail(recipients=recipients, subject=subject, message=message)
+		_send_system_and_email_notification(recipients, subject, message, doctype, doc.name)
 
 
 @frappe.whitelist()
 def request_quotation_revision(quotation, notes):
 	"""Log a client-requested Quotation revision and notify SL Admin / SL Sales Admin."""
-	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-
 	frappe.has_permission("Quotation", "read", quotation, throw=True)
 	if not (notes or "").strip():
 		frappe.throw(_("Please enter revision details."))
@@ -1073,11 +1080,15 @@ def request_quotation_revision(quotation, notes):
 	doc = frappe.get_doc("Quotation", quotation)
 	user_name = frappe.utils.get_fullname(frappe.session.user)
 	clean_notes = notes.strip()
-	doc.add_comment(
-		"Comment",
-		f"<b>Revision Requested</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
-		f"{frappe.utils.escape_html(clean_notes)}",
-	)
+	frappe.flags.sl_skip_comment_notify = True
+	try:
+		doc.add_comment(
+			"Comment",
+			f"<b>Revision Requested</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+			f"{frappe.utils.escape_html(clean_notes)}",
+		)
+	finally:
+		frappe.flags.sl_skip_comment_notify = False
 
 	admins = list(set(get_users_with_role("SL Sales Admin") + get_users_with_role("SL Admin")) - {frappe.session.user})
 	admins = [u for u in admins if u and u != "Guest"]
@@ -1089,12 +1100,7 @@ def request_quotation_revision(quotation, notes):
 		f"<p>{frappe.utils.escape_html(clean_notes)}</p>"
 	)
 	if admins:
-		enqueue_create_notification(
-			admins,
-			{"type": "Alert", "subject": subject, "email_content": message, "document_type": "Quotation", "document_name": doc.name},
-		)
-		if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
-			frappe.sendmail(recipients=admins, subject=subject, message=message)
+		_send_system_and_email_notification(admins, subject, message, "Quotation", doc.name)
 		for admin in admins:
 			if not frappe.db.exists("ToDo", {"reference_type": "Quotation", "reference_name": doc.name, "allocated_to": admin, "status": "Open"}):
 				frappe.get_doc({
@@ -1235,14 +1241,38 @@ def get_incentive_record_values_from_quotation(quotation):
 	return {k: v for k, v in values.items() if v}
 
 
-def _notify_followup_activity(doc, subject, details=""):
-	"""Send an in-app notification for follow-up activity on Lead or Quotation."""
+def _send_system_and_email_notification(recipients, subject, message, doctype, docname):
+	"""Send both in-app system notification and email notification to valid recipients."""
 	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 
+	valid = [u for u in dict.fromkeys(recipients or []) if u and u != "Guest"]
+	if not valid:
+		return
+
+	enqueue_create_notification(
+		valid,
+		{
+			"type": "Alert",
+			"subject": subject,
+			"email_content": message,
+			"document_type": doctype,
+			"document_name": docname,
+		},
+	)
+	if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+		try:
+			frappe.sendmail(recipients=valid, subject=subject, message=message)
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), f"Failed to send email notification for {doctype} {docname}")
+
+
+def _notify_followup_activity(doc, subject, details=""):
+	"""Send both in-app system and email notifications for follow-up activity on Lead or Quotation."""
 	recipients = set()
 	for field in ("assigned_caller", "assigned_senior", "owner"):
 		if doc.get(field):
 			recipients.add(doc.get(field))
+	recipients.update(doc.get_assigned_users())
 	for role in ("SL Sales Supervisor", "SL Sales Admin"):
 		recipients.update(get_users_with_role(role))
 	recipients.discard(frappe.session.user)
@@ -1250,16 +1280,8 @@ def _notify_followup_activity(doc, subject, details=""):
 	if not recipients:
 		return
 
-	enqueue_create_notification(
-		recipients,
-		{
-			"type": "Alert",
-			"subject": subject,
-			"email_content": frappe.utils.escape_html(details or subject),
-			"document_type": doc.doctype,
-			"document_name": doc.name,
-		},
-	)
+	html_message = frappe.utils.escape_html(details or subject)
+	_send_system_and_email_notification(recipients, subject, html_message, doc.doctype, doc.name)
 
 
 def comment_notify_followup(doc, method=None):
