@@ -5,15 +5,22 @@ const SL_CONFIRM_ROLES = ["SL Sales Admin", "SL Billing", "SL Manufacturing", "S
 
 const SO_INCENTIVE_ROLES = ["scouter", "caller", "senior", "admin"];
 
-function recalc_so_incentive_fg(fg) {
+async function recalc_so_incentive_fg(fg) {
 	const total_amount = flt(fg.get_value("total_incentive_amount"));
 	const total_shares =
 		SO_INCENTIVE_ROLES.reduce((s, r) => s + flt(fg.get_value(`${r}_share`)), 0) +
 		flt(fg.get_value("additional_member_1_share"));
 	const total_pct = SO_INCENTIVE_ROLES.reduce((s, r) => s + flt(fg.get_value(`${r}_share_percent`)), 0);
-	fg.set_value("total_shares_allocated", flt(total_shares, 2));
-	fg.set_value("total_percent_allocated", flt(total_pct, 2));
-	fg.set_value("balance_unallocated", flt(total_amount - total_shares, 2));
+	const updates = [
+		["total_shares_allocated", flt(total_shares, 2)],
+		["total_percent_allocated", flt(total_pct, 2)],
+		["balance_unallocated", flt(total_amount - total_shares, 2)],
+	];
+	for (const [f, val] of updates) {
+		if (Math.abs(flt(fg.get_value(f)) - val) > 0.001) {
+			await fg.set_value(f, val);
+		}
+	}
 }
 
 function render_incentive_tab(frm) {
@@ -70,38 +77,43 @@ function render_incentive_tab(frm) {
 			const $fgWrap = $("<div></div>").appendTo($wrap);
 			const ro = can_edit ? 0 : 1;
 			let syncing = false;
-			const syncRoleFromPct = (role) => {
+			const setIfChanged = async (field, val) => {
+				if (Math.abs(flt(fg.get_value(field)) - flt(val)) > 0.001) {
+					await fg.set_value(field, val);
+				}
+			};
+			const syncRoleFromPct = async (role) => {
 				if (syncing) return;
 				syncing = true;
 				try {
 					const inv = Boolean(fg.get_value(`${role}_involved`));
 					if (!inv) {
-						fg.set_value(`${role}_share`, 0);
-						fg.set_value(`${role}_share_percent`, 0);
+						await setIfChanged(`${role}_share`, 0);
+						await setIfChanged(`${role}_share_percent`, 0);
 					} else {
 						const amt = flt(fg.get_value("total_incentive_amount"));
 						const pct = flt(fg.get_value(`${role}_share_percent`));
-						if (amt > 0 && pct >= 0) fg.set_value(`${role}_share`, flt((amt * pct) / 100, 2));
+						if (amt > 0 && pct >= 0) await setIfChanged(`${role}_share`, flt((amt * pct) / 100, 2));
 					}
-					recalc_so_incentive_fg(fg);
+					await recalc_so_incentive_fg(fg);
 				} finally {
 					syncing = false;
 				}
 			};
-			const syncRoleFromShare = (role) => {
+			const syncRoleFromShare = async (role) => {
 				if (syncing) return;
 				syncing = true;
 				try {
 					const inv = Boolean(fg.get_value(`${role}_involved`));
 					if (!inv) {
-						fg.set_value(`${role}_share`, 0);
-						fg.set_value(`${role}_share_percent`, 0);
+						await setIfChanged(`${role}_share`, 0);
+						await setIfChanged(`${role}_share_percent`, 0);
 					} else {
 						const amt = flt(fg.get_value("total_incentive_amount"));
 						const share = flt(fg.get_value(`${role}_share`));
-						if (amt > 0) fg.set_value(`${role}_share_percent`, flt((share / amt) * 100, 2));
+						if (amt > 0) await setIfChanged(`${role}_share_percent`, flt((share / amt) * 100, 2));
 					}
-					recalc_so_incentive_fg(fg);
+					await recalc_so_incentive_fg(fg);
 				} finally {
 					syncing = false;
 				}
@@ -124,15 +136,15 @@ function render_incentive_tab(frm) {
 					fieldtype: "Currency",
 					read_only: ro,
 					default: r.total_incentive_amount || 0,
-					onchange() {
-						SO_INCENTIVE_ROLES.forEach((role) => {
+					async onchange() {
+						for (const role of SO_INCENTIVE_ROLES) {
 							if (!fg.get_value(`${role}_involved`) || flt(fg.get_value(`${role}_share_percent`)) > 0) {
-								syncRoleFromPct(role);
+								await syncRoleFromPct(role);
 							} else if (flt(fg.get_value(`${role}_share`)) > 0) {
-								syncRoleFromShare(role);
+								await syncRoleFromShare(role);
 							}
-						});
-						recalc_so_incentive_fg(fg);
+						}
+						await recalc_so_incentive_fg(fg);
 					},
 				},
 				{ fieldname: "incentive_basis", label: __("Incentive Basis"), fieldtype: "Select", options: "Fixed Standard Amount\nSpecial Incentive Approved by Management", read_only: ro, default: r.incentive_basis || "Fixed Standard Amount" },
