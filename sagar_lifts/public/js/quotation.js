@@ -290,12 +290,18 @@ frappe.ui.form.on("Quotation", {
 			return;
 		}
 
-		if (frm.footer?.wrapper && frm.fields_dict.follow_up_updates_html?.$wrapper) {
-			const $target = frm.fields_dict.follow_up_updates_html.$wrapper;
-			if (!frm.footer.wrapper.parent().is($target)) {
-				frm.footer.wrapper.appendTo($target);
+		const placeFooter = () => {
+			if (frm.footer?.wrapper && frm.fields_dict.follow_up_updates_html?.$wrapper) {
+				const $target = frm.fields_dict.follow_up_updates_html.$wrapper;
+				if (!frm.footer.wrapper.parent().is($target)) {
+					frm.footer.wrapper.appendTo($target);
+				}
+				frm.footer.wrapper.removeClass("hide").show();
+				frm.footer.wrapper.find(".comment-box, .timeline").removeClass("hide").show();
 			}
-		}
+		};
+		placeFooter();
+		setTimeout(placeFooter, 200);
 
 		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Won", "Ordered"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Set as Won"), () => {

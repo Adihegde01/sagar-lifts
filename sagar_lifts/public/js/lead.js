@@ -133,11 +133,16 @@ frappe.ui.form.on("Lead", {
 				// Frappe's own Lead script adds these on refresh too — remove after it has run.
 				SL_LEAD_CALLER_HIDE.forEach((b) => frm.remove_custom_button(__(b), __("Create")));
 			}
-			const $commentBox = frm.footer?.wrapper?.find(".comment-box");
-			const $allAct = frm.fields_dict.all_activities_html?.$wrapper;
-			if ($commentBox?.length && $allAct?.length) {
-				$commentBox.show().insertBefore($allAct);
-			}
+			const placeCommentBox = () => {
+				const $commentBox = frm.footer?.wrapper?.find(".comment-box");
+				const $allAct = frm.fields_dict.all_activities_html?.$wrapper;
+				if ($commentBox?.length && $allAct?.length) {
+					$commentBox.removeClass("hide").show().insertBefore($allAct);
+					frm.comment_box?.$wrapper?.show();
+				}
+			};
+			placeCommentBox();
+			setTimeout(placeCommentBox, 250);
 		}, 0);
 	},
 });
