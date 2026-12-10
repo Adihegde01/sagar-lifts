@@ -1546,6 +1546,21 @@ def setup_sales_order_customization():
 		"set_warehouse",
 		"items",
 		"total_qty",
+		"taxes_section",
+		"tax_category",
+		"taxes_and_charges",
+		"shipping_rule",
+		"incoterm",
+		"taxes",
+		"base_total_taxes_and_charges",
+		"total_taxes_and_charges",
+		"totals_section",
+		"grand_total",
+		"rounding_adjustment",
+		"rounded_total",
+		"advance_paid",
+		"sec_tax_breakup",
+		"other_charges_calculation",
 	):
 		frappe.make_property_setter(
 			{
