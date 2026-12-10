@@ -1516,6 +1516,10 @@ def setup_sales_order_customization():
 		frappe.db.delete("Custom Field", {"dt": "Sales Order", "fieldname": fieldname})
 		if frappe.db.has_column("Sales Order", fieldname):
 			frappe.db.sql_ddl(f"alter table `tabSales Order` drop column `{fieldname}`")
+	for df in CUSTOM_FIELDS["Sales Order"]:
+		if df.get("fieldtype") not in ("Section Break", "Column Break", "Tab Break", "HTML"):
+			df["allow_on_submit"] = 1
+			df["reqd"] = 0
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 	# Naming series stays stock (SAL-ORD-.YYYY.-); drop any series overrides an
 	# earlier version of this setup may have applied.

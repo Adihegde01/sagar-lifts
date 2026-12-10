@@ -74,7 +74,10 @@ def sales_order_validate_contract_value(doc, method=None):
 	if not flt(doc.get("contract_value")) and flt(doc.get("grand_total")):
 		doc.contract_value = doc.grand_total
 	if not flt(doc.get("contract_value")):
-		frappe.throw(_("Contract Value cannot be zero"))
+		doc.contract_gst_amount = 0
+		doc.contract_total_with_tax = 0
+		doc.contract_value_in_words = ""
+		return
 
 	tax_rate = sum(flt(t.rate) for t in (doc.get("taxes") or []) if flt(t.rate)) or 18.0
 	doc.contract_gst_amount = flt(flt(doc.contract_value) * tax_rate / 100.0, 2)
@@ -132,7 +135,7 @@ def sales_order_validate_milestone_total(doc, method=None):
 		doc.set(f"milestone_{i}_amount", base_total * percent / 100)
 		total += percent
 	doc.milestone_percent_total = total
-	if base_total and abs(total - 100) > 0.01:
+	if total and abs(total - 100) > 0.01:
 		frappe.throw(_("Payment milestones must add up to 100% — currently {0}%").format(total))
 
 
