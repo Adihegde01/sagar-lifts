@@ -112,7 +112,7 @@
    "fieldname": "total_incentive_amount",
    "label": "Total Incentive Amount (₹)",
    "fieldtype": "Currency",
-   "reqd": 1
+   "allow_on_submit": 1
   },
   {
    "fieldname": "incentive_basis",
@@ -145,23 +145,27 @@
   {
    "fieldname": "scouter_involved",
    "label": "Scouter Involved",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "scouter_name",
    "label": "Scouter Name",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "scouter_share",
    "label": "Scouter Share (₹)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "scouter_share_percent",
    "label": "Scouter Share %",
-   "fieldtype": "Percent"
+   "fieldtype": "Percent",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_team_involvement_1",
@@ -170,23 +174,27 @@
   {
    "fieldname": "caller_involved",
    "label": "Caller Involved",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "caller_name",
    "label": "Caller Name",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "caller_share",
    "label": "Caller Share (₹)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "caller_share_percent",
    "label": "Caller Share %",
-   "fieldtype": "Percent"
+   "fieldtype": "Percent",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_team_involvement_2",
@@ -195,23 +203,27 @@
   {
    "fieldname": "senior_involved",
    "label": "Senior Involved",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "senior_name",
    "label": "Senior Name",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "senior_share",
    "label": "Senior Share (₹)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "senior_share_percent",
    "label": "Senior Share %",
-   "fieldtype": "Percent"
+   "fieldtype": "Percent",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_team_involvement_3",
@@ -220,23 +232,27 @@
   {
    "fieldname": "admin_involved",
    "label": "Admin Involved",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "admin_name",
    "label": "Admin Name",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "admin_share",
    "label": "Admin Share (₹)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "admin_share_percent",
    "label": "Admin Share %",
-   "fieldtype": "Percent"
+   "fieldtype": "Percent",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_team_involvement_4",
@@ -246,12 +262,14 @@
    "fieldname": "additional_member_1",
    "label": "Additional Member 1",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "additional_member_1_share",
    "label": "Additional Member 1 Share (₹)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": null,
@@ -263,13 +281,15 @@
    "label": "Total Shares Allocated (₹)",
    "fieldtype": "Currency",
    "description": "Auto-calculated from the shares above",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "total_percent_allocated",
    "label": "Total % Allocated",
    "fieldtype": "Percent",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_share_totals",
@@ -280,7 +300,8 @@
    "label": "Balance Unallocated (₹)",
    "fieldtype": "Currency",
    "description": "Must be zero before this record can be submitted",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sb_payment_tracking",

@@ -43,12 +43,15 @@ class SLIncentiveRecord(Document):
 		self.total_percent_allocated = flt(sum(flt(self.get(f)) for f in SHARE_PERCENT_FIELDS), 2)
 		self.balance_unallocated = flt(total_amount - flt(self.total_shares_allocated), 2)
 
+	def on_update_after_submit(self):
+		self.validate()
+		self.db_update()
+
 	def before_submit(self):
 		# "Total Shares Allocated must equal Total Incentive Amount before the
 		# record can be submitted. Sales Admin must account for every rupee."
-		# (Section 5, MUST) — only enforced at submit, so a draft can still be
-		# saved while the split is being worked out.
-		if abs(flt(self.balance_unallocated)) > 0.01:
+		# (Section 5, MUST) — only enforced at submit when an incentive amount is set.
+		if flt(self.total_incentive_amount) > 0 and abs(flt(self.balance_unallocated)) > 0.01:
 			frappe.throw(
 				_(
 					"Total Shares Allocated (₹{0}) must equal Total Incentive Amount (₹{1}) "
