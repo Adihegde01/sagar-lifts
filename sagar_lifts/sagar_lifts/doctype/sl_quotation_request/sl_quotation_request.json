@@ -66,20 +66,23 @@
    "label": "Requested By",
    "fieldtype": "Link",
    "reqd": 1,
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "request_date",
    "label": "Request Date",
    "fieldtype": "Date",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "request_type",
    "label": "Request Type",
    "fieldtype": "Select",
    "reqd": 1,
-   "options": "From Caller\nFrom Scouter\nWalk-in Inquiry\nReferral\nRepeat Developer"
+   "options": "From Caller\nFrom Scouter\nWalk-in Inquiry\nReferral\nRepeat Developer",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_request_details",
@@ -89,13 +92,15 @@
    "fieldname": "lead_reference",
    "label": "Lead Reference",
    "fieldtype": "Link",
-   "options": "Lead"
+   "options": "Lead",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "scout_report_reference",
    "label": "Scout Report Reference",
    "fieldtype": "Link",
-   "options": "SL Scout Report"
+   "options": "SL Scout Report",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sb_developer_site",
@@ -106,29 +111,34 @@
    "fieldname": "developer_name",
    "label": "Developer Name",
    "fieldtype": "Data",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "developer_company",
    "label": "Developer Company",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "developer_contact_name",
    "label": "Developer Contact Name",
    "fieldtype": "Data",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "developer_contact_number",
    "label": "Developer Contact Number",
    "fieldtype": "Data",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "developer_email",
    "label": "Developer Email",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_developer_site",
@@ -137,30 +147,35 @@
   {
    "fieldname": "developer_gstin",
    "label": "Developer GSTIN",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "developer_office_address",
    "label": "Developer Office Address",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "site_name",
    "label": "Site Name",
    "fieldtype": "Data",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "site_address",
    "label": "Site Address",
    "fieldtype": "Small Text",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "site_city",
    "label": "Site City",
    "fieldtype": "Data",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sb_lift_requirement",
@@ -172,25 +187,29 @@
    "label": "Lift Type Required",
    "fieldtype": "Select",
    "reqd": 1,
-   "options": "Construction Lift\nReinstalling of Construction Lift\nFire Evacuation Lift\nHome Lift\nPassenger Lift\nGoods Lift\nCar Lift\nDumb Waiter Lift\nAMC Only"
+   "options": "Construction Lift\nReinstalling of Construction Lift\nFire Evacuation Lift\nHome Lift\nPassenger Lift\nGoods Lift\nCar Lift\nDumb Waiter Lift\nAMC Only",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "number_of_lifts",
    "label": "Number of Lifts",
    "fieldtype": "Int",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "required_height",
    "label": "Required Height (m)",
    "fieldtype": "Float",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "required_capacity",
    "label": "Required Capacity (kg)",
    "fieldtype": "Float",
-   "reqd": 1
+   "reqd": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_lift_requirement",
@@ -199,24 +218,28 @@
   {
    "fieldname": "cabin_size_required",
    "label": "Cabin Size Required",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "special_requirements",
    "label": "Special Requirements",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "required_from_date",
    "label": "Required From Date",
-   "fieldtype": "Date"
+   "fieldtype": "Date",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "urgency",
    "label": "Urgency",
    "fieldtype": "Select",
    "reqd": 1,
-   "options": "Immediate\nWithin 1 Month\nWithin 3 Months\nFlexible"
+   "options": "Immediate\nWithin 1 Month\nWithin 3 Months\nFlexible",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sb_commercial",
@@ -226,17 +249,20 @@
   {
    "fieldname": "budget_discussed",
    "label": "Budget Discussed",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "approximate_budget",
-   "label": "Approximate Budget (₹)",
-   "fieldtype": "Currency"
+   "label": "Approximate Budget (\u20b9)",
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "competitor_rates_known",
    "label": "Competitor Rates Known",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_commercial",
@@ -244,23 +270,27 @@
   },
   {
    "fieldname": "competitor_rate",
-   "label": "Competitor Rate (₹)",
-   "fieldtype": "Currency"
+   "label": "Competitor Rate (\u20b9)",
+   "fieldtype": "Currency",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "key_decision_criteria",
    "label": "Key Decision Criteria",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "payment_terms_expected_by_developer",
    "label": "Payment Terms Expected by Developer",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "free_maintenance_expected",
    "label": "Free Maintenance Expected (months)",
-   "fieldtype": "Int"
+   "fieldtype": "Int",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sb_admin_processing",
@@ -270,19 +300,22 @@
   {
    "fieldname": "quotation_generated",
    "label": "Quotation Generated",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "quotation_reference",
    "label": "Quotation Reference",
    "fieldtype": "Link",
    "options": "Quotation",
-   "description": "The actual Quotation document Sales Admin generates from this request"
+   "description": "The actual Quotation document Sales Admin generates from this request",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "quotation_date",
    "label": "Quotation Date",
-   "fieldtype": "Date"
+   "fieldtype": "Date",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_admin_processing",
@@ -291,17 +324,20 @@
   {
    "fieldname": "quotation_sent_to",
    "label": "Quotation Sent To",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "quotation_valid_till",
    "label": "Quotation Valid Till",
-   "fieldtype": "Date"
+   "fieldtype": "Date",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "admin_notes",
    "label": "Admin Notes",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "amended_from",

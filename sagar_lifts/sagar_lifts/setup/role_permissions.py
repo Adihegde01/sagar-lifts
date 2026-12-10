@@ -32,16 +32,12 @@ CORE_DOCTYPE_GRID = {
 	# and Senior rows are narrowed to their own records by sales_permissions.py.
 	"Lead": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1),
-		"SL Management": dict(read=1, write=1, create=1),
+		"SL Management": dict(read=1, write=1, create=1, delete=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1),
-		# "They cannot create or delete leads — only review and add notes"
-		"SL Sales Supervisor": dict(read=1, write=1),
-		"SL Caller": dict(read=1, write=1),
-		"SL Sales Senior": dict(read=1, write=1),
-		"SL Scouter": dict(read=1),
-		# Leads can originate from any source (scouting, referral, walk-in,
-		# online) — SL Sales creates/updates them directly, same as the
-		# guide's Caller/Scouter tiers.
+		"SL Sales Supervisor": dict(read=1, write=1, create=1),
+		"SL Caller": dict(read=1, write=1, create=1),
+		"SL Sales Senior": dict(read=1, write=1, create=1),
+		"SL Scouter": dict(read=1, write=1, create=1),
 		"SL Sales": dict(read=1, write=1, create=1),
 	},
 	"Opportunity": {
@@ -61,7 +57,8 @@ CORE_DOCTYPE_GRID = {
 		"SL Management": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		# 2.2 MUST: only Sales Admin (and Management) generates a Quotation
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
-		"SL Sales Senior": dict(read=1),
+		"SL Sales Supervisor": dict(read=1, write=1, submit=1),
+		"SL Sales Senior": dict(read=1, write=1, submit=1),
 		# notified "Quotation ready — share with developer"; updates follow-up notes
 		# (submit=1 lets SL Caller save allow_on_submit fields on submitted Quotations; create=0 keeps generation Admin-only)
 		"SL Caller": dict(read=1, write=1, submit=1),

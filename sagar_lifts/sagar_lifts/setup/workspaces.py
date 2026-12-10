@@ -152,6 +152,7 @@ WORKSPACES = {
 			("Lead", "Leads"),
 			("SL Scout Report", "Scout Reports"),
 			("SL Quotation Request", "Quotation Requests"),
+			("Quotation", "Quotations"),
 			("Opportunity", "Opportunities"),
 		],
 		SALES_CARDS,

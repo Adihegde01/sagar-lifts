@@ -281,6 +281,12 @@ frappe.ui.form.on("Quotation", {
 		if (frm.doc.docstatus === 0) {
 			setTimeout(() => frm.remove_custom_button(__("Opportunity"), __("Get Items From")), 0);
 		}
+		const canAssignSenior = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "System Manager"].some(
+			(r) => frappe.user.has_role(r)
+		);
+		frm.set_df_property("assigned_senior", "read_only", canAssignSenior ? 0 : 1);
+		frm.set_df_property("senior_meeting_required", "read_only", canAssignSenior ? 0 : 1);
+
 		if (frm.is_new()) {
 			if (frm.doc.valid_till) {
 				setTimeout(() => {
@@ -302,6 +308,61 @@ frappe.ui.form.on("Quotation", {
 		};
 		placeFooter();
 		setTimeout(placeFooter, 200);
+
+		if (frappe.user.has_role("SL Sales Senior") && frm.perm?.[0]?.write) {
+			frm.add_custom_button(__("Request Remark Update"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Ask Supervisor / Caller to Update Remarks"),
+					fields: [
+						{ fieldname: "notes", label: __("Message / Remark Details"), fieldtype: "Small Text", reqd: 1 },
+					],
+					primary_action_label: __("Send Request"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.request_remark_update",
+							args: { doctype: "Quotation", name: frm.doc.name, notes: values.notes },
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Remark update request sent"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			}, __("Follow Up"));
+		}
+
+		if (frm.doc.docstatus === 1 && !["Lost", "Ordered", "Cancelled"].includes(frm.doc.status)) {
+			frm.add_custom_button(__("Request Revision"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Request Quotation Revision"),
+					fields: [
+						{
+							fieldname: "notes",
+							label: __("Revision Details (Client Discussion)"),
+							fieldtype: "Small Text",
+							reqd: 1,
+						},
+					],
+					primary_action_label: __("Send to Admin"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.request_quotation_revision",
+							args: { quotation: frm.doc.name, notes: values.notes },
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Revision request sent to Admin"), indicator: "blue" });
+							},
+						});
+					},
+				});
+				d.show();
+			}, __("Follow Up"));
+		}
 
 		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Won", "Ordered"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Set as Won"), () => {

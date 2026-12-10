@@ -71,6 +71,32 @@ frappe.ui.form.on("Lead", {
 			(r) => frappe.user.has_role(r)
 		);
 		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
+		frm.set_df_property("assigned_senior", "read_only", canReassign ? 0 : 1);
+
+		if (frappe.user.has_role("SL Sales Senior") && frm.perm?.[0]?.write) {
+			frm.add_custom_button(__("Request Remark Update"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Ask Supervisor / Caller to Update Remarks"),
+					fields: [
+						{ fieldname: "notes", label: __("Message / Remark Details"), fieldtype: "Small Text", reqd: 1 },
+					],
+					primary_action_label: __("Send Request"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.request_remark_update",
+							args: { doctype: "Lead", name: frm.doc.name, notes: values.notes },
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Remark update request sent"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			});
+		}
 
 		if (canReassign && frm.perm?.[0]?.write) {
 			frm.add_custom_button(__("Reassign Caller"), () => {

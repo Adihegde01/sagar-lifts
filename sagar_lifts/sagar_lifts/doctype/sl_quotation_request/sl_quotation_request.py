@@ -7,6 +7,12 @@ from frappe.model.document import Document
 
 
 class SLQuotationRequest(Document):
+	def before_update_after_submit(self):
+		if not frappe.utils.has_common(
+			frappe.get_roles(), ["SL Admin", "SL Sales Admin", "SL Management", "System Manager"]
+		):
+			frappe.throw(frappe._("Only Admin can edit a submitted Quotation Request."))
+
 	def on_submit(self):
 		if self.lead_reference:
 			frappe.db.set_value("Lead", self.lead_reference, "quotation_request_submitted", 1)

@@ -32,7 +32,8 @@ class SLScoutReport(Document):
 		self.db_set({"lead_created": 1, "lead_reference": lead})
 
 	def _create_lead_address(self, lead):
-		if not (self.site_address_line_1 and self.site_city):
+		country = self.get("site_country") or "India"
+		if not (self.site_address_line_1 and self.site_city) or (country == "India" and not self.get("site_state")):
 			return
 		frappe.get_doc({
 			"doctype": "Address",
@@ -43,7 +44,7 @@ class SLScoutReport(Document):
 			"city": self.site_city,
 			"state": self.get("site_state"),
 			"pincode": self.site_pin_code,
-			"country": self.get("site_country") or "India",
+			"country": country,
 			"gstin": self.get("gstin"),
 			"gst_category": self.get("gst_category") or "Unregistered",
 			"is_primary_address": 1,

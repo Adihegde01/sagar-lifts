@@ -594,6 +594,12 @@ def quotation_mark_request_generated(doc, method=None):
 def quotation_ensure_taxes_and_caller(doc, method=None):
 	"""Ensure Quotation calculates taxes (defaulting Output GST In-state - SL if unset)
 	and inherits assigned_caller from its SL Quotation Request or Lead."""
+	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
+		if not frappe.utils.has_common(
+			frappe.get_roles(),
+			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
+		):
+			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
 	if doc.status == "Expired":
 		doc.status = "Open"
 	if not doc.get("taxes_and_charges") and not doc.get("taxes"):
@@ -642,6 +648,12 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 
 def lead_log_call_comment(doc, method=None):
 	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
+	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
+		if not frappe.utils.has_common(
+			frappe.get_roles(),
+			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
+		):
+			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
 	if doc.has_value_changed("assigned_caller") and not doc.flags.get("skip_caller_comment"):
 		old_doc = doc.get_doc_before_save()
 		old_caller = old_doc.get("assigned_caller") if old_doc else None
@@ -764,6 +776,16 @@ def _notify_senior_meeting(doc):
 	senior = doc.get("assigned_senior")
 	if not senior:
 		return
+
+	# Sync Assigned Senior & meeting details to the linked Lead so it shows in Senior's My Meetings
+	lead_name = doc.party_name if doc.get("quotation_to") == "Lead" else None
+	if not lead_name and doc.get("quotation_request"):
+		lead_name = frappe.db.get_value("SL Quotation Request", doc.quotation_request, "lead_reference")
+	if lead_name and frappe.db.exists("Lead", lead_name):
+		lead_updates = {"assigned_senior": senior, "meeting_scheduled": 1}
+		if doc.get("senior_meeting_date"):
+			lead_updates["meeting_date"] = doc.senior_meeting_date
+		frappe.db.set_value("Lead", lead_name, lead_updates)
 
 	label = doc.get("customer_name") or doc.get("party_name") or doc.name
 	meeting_date = (
@@ -993,6 +1015,93 @@ def log_quotation_followup(quotation, notes, next_follow_up_date=None):
 		f"Follow-up logged on Quotation {doc.customer_name or doc.name}",
 		notes.strip(),
 	)
+
+
+@frappe.whitelist()
+def request_remark_update(doctype, name, notes):
+	"""Allow Sales Senior to ask Supervisor / Caller to update remarks on Lead or Quotation."""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+
+	if doctype not in ("Lead", "Quotation"):
+		frappe.throw(_("Unsupported DocType: {0}").format(doctype))
+	frappe.has_permission(doctype, "read", name, throw=True)
+	if not (notes or "").strip():
+		frappe.throw(_("Please enter a message."))
+
+	doc = frappe.get_doc(doctype, name)
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	clean_notes = notes.strip()
+	doc.add_comment(
+		"Comment",
+		f"<b>Remark Update Requested by {frappe.utils.escape_html(user_name)}</b>:<br>"
+		f"{frappe.utils.escape_html(clean_notes)}",
+	)
+
+	recipients = set(get_users_with_role("SL Sales Supervisor"))
+	if doc.get("assigned_caller"):
+		recipients.add(doc.get("assigned_caller"))
+	recipients.discard(frappe.session.user)
+	recipients = [u for u in recipients if u and u != "Guest"]
+	if recipients:
+		label = doc.get("lead_name") or doc.get("customer_name") or doc.name
+		subject = f"Remark Update Requested: {doctype} {label} ({doc.name})"
+		message = (
+			f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a remark update on "
+			f"{doctype} <b>{frappe.utils.escape_html(doc.name)}</b>:</p>"
+			f"<p>{frappe.utils.escape_html(clean_notes)}</p>"
+		)
+		enqueue_create_notification(
+			recipients,
+			{"type": "Alert", "subject": subject, "email_content": message, "document_type": doctype, "document_name": doc.name},
+		)
+		if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+			frappe.sendmail(recipients=recipients, subject=subject, message=message)
+
+
+@frappe.whitelist()
+def request_quotation_revision(quotation, notes):
+	"""Log a client-requested Quotation revision and notify SL Admin / SL Sales Admin."""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+
+	frappe.has_permission("Quotation", "read", quotation, throw=True)
+	if not (notes or "").strip():
+		frappe.throw(_("Please enter revision details."))
+
+	doc = frappe.get_doc("Quotation", quotation)
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	clean_notes = notes.strip()
+	doc.add_comment(
+		"Comment",
+		f"<b>Revision Requested</b> ({frappe.utils.formatdate(today())}) by {frappe.utils.escape_html(user_name)}:<br>"
+		f"{frappe.utils.escape_html(clean_notes)}",
+	)
+
+	admins = list(set(get_users_with_role("SL Sales Admin") + get_users_with_role("SL Admin")) - {frappe.session.user})
+	admins = [u for u in admins if u and u != "Guest"]
+	label = doc.customer_name or doc.party_name or doc.name
+	subject = f"Quotation Revision Requested: {label} ({doc.name})"
+	message = (
+		f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a revision on Quotation "
+		f"<b>{frappe.utils.escape_html(doc.name)}</b> ({frappe.utils.escape_html(label)}):</p>"
+		f"<p>{frappe.utils.escape_html(clean_notes)}</p>"
+	)
+	if admins:
+		enqueue_create_notification(
+			admins,
+			{"type": "Alert", "subject": subject, "email_content": message, "document_type": "Quotation", "document_name": doc.name},
+		)
+		if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+			frappe.sendmail(recipients=admins, subject=subject, message=message)
+		for admin in admins:
+			if not frappe.db.exists("ToDo", {"reference_type": "Quotation", "reference_name": doc.name, "allocated_to": admin, "status": "Open"}):
+				frappe.get_doc({
+					"doctype": "ToDo",
+					"allocated_to": admin,
+					"reference_type": "Quotation",
+					"reference_name": doc.name,
+					"date": today(),
+					"description": f"Quotation Revision Requested: {clean_notes}",
+				}).insert(ignore_permissions=True)
 
 
 @frappe.whitelist()

@@ -26,20 +26,22 @@ SEE_ALL = {
 # doctype -> role -> SQL clause; {user} is the escaped session user
 OWN_RECORDS = {
 	"Lead": {
-		"SL Caller": "`tabLead`.assigned_caller = {user}",
-		"SL Scouter": "`tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
-		" where scouter_name = {user} or owner = {user})",
-		"SL Sales Senior": "`tabLead`.assigned_senior = {user}",
+		"SL Caller": "(`tabLead`.assigned_caller = {user} or `tabLead`.owner = {user})",
+		"SL Scouter": "(`tabLead`.owner = {user} or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
+		" where scouter_name = {user} or owner = {user}))",
+		"SL Sales Senior": "(`tabLead`.assigned_senior = {user} or `tabLead`.owner = {user}"
+		" or `tabLead`.name in (select party_name from `tabQuotation` where quotation_to = 'Lead' and assigned_senior = {user}))",
 	},
 	"SL Scout Report": {
 		"SL Scouter": "(`tabSL Scout Report`.scouter_name = {user} or `tabSL Scout Report`.owner = {user})",
 	},
 	"SL Quotation Request": {
 		"SL Caller": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
-		" or `tabSL Quotation Request`.caller_name = {user})",
+		" or `tabSL Quotation Request`.lead_reference in (select name from `tabLead` where assigned_caller = {user}))",
 		"SL Scouter": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
-		" or `tabSL Quotation Request`.scouter_name = {user})",
-		"SL Sales Senior": "`tabSL Quotation Request`.senior_name = {user}",
+		" or `tabSL Quotation Request`.scout_report_reference in (select name from `tabSL Scout Report` where scouter_name = {user} or owner = {user}))",
+		"SL Sales Senior": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
+		" or `tabSL Quotation Request`.lead_reference in (select name from `tabLead` where assigned_senior = {user}))",
 	},
 	"SL Incentive Record": {
 		role: "{user} in (`tabSL Incentive Record`.scouter_name, `tabSL Incentive Record`.caller_name,"
