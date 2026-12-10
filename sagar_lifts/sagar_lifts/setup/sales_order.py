@@ -1561,6 +1561,7 @@ def setup_sales_order_customization():
 		"advance_paid",
 		"sec_tax_breakup",
 		"other_charges_calculation",
+		"connections_tab",
 	):
 		frappe.make_property_setter(
 			{
