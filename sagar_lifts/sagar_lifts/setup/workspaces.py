@@ -195,7 +195,7 @@ WORKSPACES = {
 
 # workspace title -> (desk icon label, icon, [report names] for the sidebar)
 DESK = {
-	"Sagar Lifts Management": ("SL Management", "building", []),
+	"Sagar Lifts Management": ("SL Management", "building", ["SL Call Log", "SL Clients Contacted"]),
 	"Sagar Lifts - Collection Lead": ("SL Collections", "hand-coins", []),
 	"Sagar Lifts - Billing": ("SL Billing", "receipt", []),
 	"Sagar Lifts - Manufacturing": ("SL Manufacturing", "factory", []),
@@ -221,6 +221,8 @@ DESK = {
 		"SL Sales",
 		"briefcase",
 		[
+			"SL Call Log",
+			"SL Clients Contacted",
 			"SL All Active Leads by Caller",
 			"SL Leads with No Activity 7+ Days",
 			"SL Quotations Expiring This Week",
