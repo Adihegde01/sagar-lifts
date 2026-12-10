@@ -3,6 +3,19 @@
 // of ERPNext's "bill the whole order" Create -> Sales Invoice.
 const SL_CONFIRM_ROLES = ["SL Sales Admin", "SL Billing", "SL Manufacturing", "SL Admin", "System Manager"];
 
+const SO_INCENTIVE_ROLES = ["scouter", "caller", "senior", "admin"];
+
+function recalc_so_incentive_fg(fg) {
+	const total_amount = flt(fg.get_value("total_incentive_amount"));
+	const total_shares =
+		SO_INCENTIVE_ROLES.reduce((s, r) => s + flt(fg.get_value(`${r}_share`)), 0) +
+		flt(fg.get_value("additional_member_1_share"));
+	const total_pct = SO_INCENTIVE_ROLES.reduce((s, r) => s + flt(fg.get_value(`${r}_share_percent`)), 0);
+	fg.set_value("total_shares_allocated", flt(total_shares, 2));
+	fg.set_value("total_percent_allocated", flt(total_pct, 2));
+	fg.set_value("balance_unallocated", flt(total_amount - total_shares, 2));
+}
+
 function render_incentive_tab(frm) {
 	const $wrap = frm.fields_dict.sl_incentive_html?.$wrapper;
 	if (!$wrap) return;
@@ -28,80 +41,165 @@ function render_incentive_tab(frm) {
 				);
 				return;
 			}
-			const r = message.record;
-			if (!r) {
-				$wrap.html(
-					`<div class="text-muted">${__("Quotation {0} is {1}, but no SL Incentive Record has been created yet.", [
-						`<a href="/desk/quotation/${encodeURIComponent(message.quotation)}">${frappe.utils.escape_html(
-							message.quotation
-						)}</a>`,
-						frappe.utils.escape_html(message.quotation_status || "Won"),
-					])}</div>`
-				);
-				return;
-			}
+			const r = message.record || {};
+			const can_edit = r.name
+				? frappe.model.can_write("SL Incentive Record")
+				: frappe.model.can_create("SL Incentive Record");
 
-			const roles = [
-				["Scouter", r.scouter_involved, r.scouter_name, r.scouter_share, r.scouter_share_percent],
-				["Caller", r.caller_involved, r.caller_name, r.caller_share, r.caller_share_percent],
-				["Senior", r.senior_involved, r.senior_name, r.senior_share, r.senior_share_percent],
-				["Admin", r.admin_involved, r.admin_name, r.admin_share, r.admin_share_percent],
-			];
-			const roleRows = roles
-				.filter(([, involved, name, share]) => involved || name || flt(share))
-				.map(
-					([label, , name, share, pct]) => `
-					<tr>
-						<td>${__(label)}</td>
-						<td>${frappe.utils.escape_html(name || "-")}</td>
-						<td class="text-right">${format_currency(share || 0)}</td>
-						<td class="text-right">${flt(pct || 0, 2)}%</td>
-					</tr>`
-				)
-				.join("");
-			const extraRow = r.additional_member_1
-				? `<tr>
-					<td>${__("Additional Member")}</td>
-					<td>${frappe.utils.escape_html(r.additional_member_1)}</td>
-					<td class="text-right">${format_currency(r.additional_member_1_share || 0)}</td>
-					<td class="text-right">-</td>
-				</tr>`
-				: "";
-
-			$wrap.html(`
-				<div style="padding: 8px 0;">
-					<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-						<div>
-							<span class="indicator-pill ${r.incentive_paid ? "green" : "blue"}">
-								${r.incentive_paid ? __("Paid") : r.docstatus === 1 ? __("Approved") : __("Draft")}
-							</span>
-							<strong style="margin-left:8px;">
-								<a href="/desk/sl-incentive-record/${encodeURIComponent(r.name)}">${frappe.utils.escape_html(r.name)}</a>
-							</strong>
-							<span class="text-muted" style="margin-left:8px;">(${__("Quotation")}: ${frappe.utils.escape_html(
-				message.quotation
-			)})</span>
-						</div>
-						<div><strong>${__("Total Incentive")}: ${format_currency(r.total_incentive_amount || 0)}</strong></div>
+			$wrap.empty();
+			const $header = $(`
+				<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border-color);">
+					<div>
+						${
+							r.name
+								? `<span class="indicator-pill ${r.incentive_paid ? "green" : r.docstatus === 1 ? "blue" : "orange"}">
+										${r.incentive_paid ? __("Paid") : r.docstatus === 1 ? __("Approved") : __("Draft")}
+									</span>
+									<strong style="margin-left:8px;">
+										<a href="/desk/sl-incentive-record/${encodeURIComponent(r.name)}">${frappe.utils.escape_html(r.name)}</a>
+									</strong>`
+								: `<span class="text-muted">${__("New Incentive Record for Quotation")} ${frappe.utils.escape_html(
+										message.quotation
+								  )}</span>`
+						}
 					</div>
-					<table class="table table-bordered table-condensed">
-						<thead>
-							<tr>
-								<th>${__("Role")}</th>
-								<th>${__("User")}</th>
-								<th class="text-right">${__("Share (₹)")}</th>
-								<th class="text-right">${__("Share %")}</th>
-							</tr>
-						</thead>
-						<tbody>${roleRows}${extraRow || ""}</tbody>
-					</table>
-					<div class="text-muted" style="font-size:12px;">
-						${__("Allocated")}: ${format_currency(r.total_shares_allocated || 0)} &nbsp;|&nbsp;
-						${__("Unallocated")}: ${format_currency(r.balance_unallocated || 0)}
-						${r.payment_date ? ` &nbsp;|&nbsp; ${__("Paid On")}: ${frappe.datetime.str_to_user(r.payment_date)}` : ""}
-					</div>
+					<div></div>
 				</div>
-			`);
+			`).appendTo($wrap);
+
+			const $fgWrap = $("<div></div>").appendTo($wrap);
+			const ro = can_edit ? 0 : 1;
+			let syncing = false;
+			const syncRoleFromPct = (role) => {
+				if (syncing) return;
+				syncing = true;
+				try {
+					const inv = Boolean(fg.get_value(`${role}_involved`));
+					if (!inv) {
+						fg.set_value(`${role}_share`, 0);
+						fg.set_value(`${role}_share_percent`, 0);
+					} else {
+						const amt = flt(fg.get_value("total_incentive_amount"));
+						const pct = flt(fg.get_value(`${role}_share_percent`));
+						if (amt > 0 && pct >= 0) fg.set_value(`${role}_share`, flt((amt * pct) / 100, 2));
+					}
+					recalc_so_incentive_fg(fg);
+				} finally {
+					syncing = false;
+				}
+			};
+			const syncRoleFromShare = (role) => {
+				if (syncing) return;
+				syncing = true;
+				try {
+					const inv = Boolean(fg.get_value(`${role}_involved`));
+					if (!inv) {
+						fg.set_value(`${role}_share`, 0);
+						fg.set_value(`${role}_share_percent`, 0);
+					} else {
+						const amt = flt(fg.get_value("total_incentive_amount"));
+						const share = flt(fg.get_value(`${role}_share`));
+						if (amt > 0) fg.set_value(`${role}_share_percent`, flt((share / amt) * 100, 2));
+					}
+					recalc_so_incentive_fg(fg);
+				} finally {
+					syncing = false;
+				}
+			};
+
+			const fgFields = [
+				{ fieldtype: "Section Break", label: __("Order Reference") },
+				{ fieldname: "developer_name", label: __("Developer Name"), fieldtype: "Data", read_only: ro, default: r.developer_name || frm.doc.customer_name || "" },
+				{ fieldname: "site_name", label: __("Site Name"), fieldtype: "Data", read_only: ro, default: r.site_name || frm.doc.site_name || "" },
+				{ fieldname: "order_confirmation_date", label: __("Order Confirmation Date"), fieldtype: "Date", read_only: ro, default: r.order_confirmation_date || frm.doc.transaction_date || frappe.datetime.get_today() },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "contract_value", label: __("Contract Value (₹)"), fieldtype: "Currency", read_only: ro, default: r.contract_value || frm.doc.contract_total_with_tax || frm.doc.contract_value || 0 },
+				{ fieldname: "quotation_request_reference", label: __("Quotation Request Reference"), fieldtype: "Link", options: "SL Quotation Request", read_only: ro, default: r.quotation_request_reference || "" },
+				{ fieldname: "quotation_reference", label: __("Quotation Reference"), fieldtype: "Link", options: "Quotation", read_only: 1, default: r.quotation_reference || message.quotation },
+
+				{ fieldtype: "Section Break", label: __("Fixed Incentive Amount") },
+				{
+					fieldname: "total_incentive_amount",
+					label: __("Total Incentive Amount (₹)"),
+					fieldtype: "Currency",
+					read_only: ro,
+					default: r.total_incentive_amount || 0,
+					onchange() {
+						SO_INCENTIVE_ROLES.forEach((role) => {
+							if (!fg.get_value(`${role}_involved`) || flt(fg.get_value(`${role}_share_percent`)) > 0) {
+								syncRoleFromPct(role);
+							} else if (flt(fg.get_value(`${role}_share`)) > 0) {
+								syncRoleFromShare(role);
+							}
+						});
+						recalc_so_incentive_fg(fg);
+					},
+				},
+				{ fieldname: "incentive_basis", label: __("Incentive Basis"), fieldtype: "Select", options: "Fixed Standard Amount\nSpecial Incentive Approved by Management", read_only: ro, default: r.incentive_basis || "Fixed Standard Amount" },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "approved_by", label: __("Approved By"), fieldtype: "Link", options: "User", read_only: ro, default: r.approved_by || frappe.session.user },
+				{ fieldname: "approval_date", label: __("Approval Date"), fieldtype: "Date", read_only: ro, default: r.approval_date || "" },
+
+				{ fieldtype: "Section Break", label: __("Team Involvement") },
+			];
+
+			SO_INCENTIVE_ROLES.forEach((role, idx) => {
+				const cap = role.charAt(0).toUpperCase() + role.slice(1);
+				if (idx > 0) fgFields.push({ fieldtype: "Column Break" });
+				fgFields.push(
+					{ fieldname: `${role}_involved`, label: __(`${cap} Involved`), fieldtype: "Check", read_only: ro, default: r[`${role}_involved`] ? 1 : 0, onchange: () => syncRoleFromPct(role) },
+					{ fieldname: `${role}_name`, label: __(`${cap} Name`), fieldtype: "Link", options: "User", read_only: ro, default: r[`${role}_name`] || "" },
+					{ fieldname: `${role}_share`, label: __(`${cap} Share (₹)`), fieldtype: "Currency", read_only: ro, default: r[`${role}_share`] || 0, onchange: () => syncRoleFromShare(role) },
+					{ fieldname: `${role}_share_percent`, label: __(`${cap} Share %`), fieldtype: "Percent", read_only: ro, default: r[`${role}_share_percent`] || 0, onchange: () => syncRoleFromPct(role) }
+				);
+			});
+
+			fgFields.push(
+				{ fieldtype: "Column Break" },
+				{ fieldname: "additional_member_1", label: __("Additional Member 1"), fieldtype: "Link", options: "User", read_only: ro, default: r.additional_member_1 || "" },
+				{ fieldname: "additional_member_1_share", label: __("Additional Member 1 Share (₹)"), fieldtype: "Currency", read_only: ro, default: r.additional_member_1_share || 0, onchange: () => recalc_so_incentive_fg(fg) },
+
+				{ fieldtype: "Section Break" },
+				{ fieldname: "total_shares_allocated", label: __("Total Shares Allocated (₹)"), fieldtype: "Currency", read_only: 1, default: r.total_shares_allocated || 0 },
+				{ fieldname: "total_percent_allocated", label: __("Total % Allocated"), fieldtype: "Percent", read_only: 1, default: r.total_percent_allocated || 0 },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "balance_unallocated", label: __("Balance Unallocated (₹)"), fieldtype: "Currency", read_only: 1, default: r.balance_unallocated || 0 },
+
+				{ fieldtype: "Section Break", label: __("Payment Tracking") },
+				{ fieldname: "incentive_paid", label: __("Incentive Paid"), fieldtype: "Check", read_only: ro, default: r.incentive_paid ? 1 : 0 },
+				{ fieldname: "payment_date", label: __("Payment Date"), fieldtype: "Date", read_only: ro, default: r.payment_date || "" },
+				{ fieldname: "payment_mode", label: __("Payment Mode"), fieldtype: "Select", options: "\nCash\nBank Transfer\nAdded to Salary\nCheque", read_only: ro, default: r.payment_mode || "" },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "payment_reference", label: __("Payment Reference"), fieldtype: "Data", read_only: ro, default: r.payment_reference || "" },
+				{ fieldname: "paid_by", label: __("Paid By"), fieldtype: "Link", options: "User", read_only: ro, default: r.paid_by || "" },
+				{ fieldname: "individual_payment_confirmations", label: __("Individual Payment Confirmations"), fieldtype: "Small Text", read_only: ro, default: r.individual_payment_confirmations || "" },
+				{ fieldname: "notes", label: __("Notes"), fieldtype: "Small Text", read_only: ro, default: r.notes || "" }
+			);
+
+			const fg = new frappe.ui.FieldGroup({ fields: fgFields, body: $fgWrap });
+			fg.make();
+			recalc_so_incentive_fg(fg);
+
+			if (can_edit) {
+				const $btn = $(`<button class="btn btn-primary btn-sm">${r.name ? __("Save Incentive") : __("Create Incentive Record")}</button>`);
+				$btn.on("click", () => {
+					const vals = fg.get_values(true);
+					frappe.call({
+						method: "sagar_lifts.sagar_lifts.doc_events.save_sales_order_incentive",
+						args: {
+							incentive_name: r.name || "",
+							quotation: message.quotation,
+							data: vals,
+						},
+						freeze: true,
+						callback() {
+							frappe.show_alert({ message: __("Incentive details saved"), indicator: "green" });
+							render_incentive_tab(frm);
+						},
+					});
+				});
+				$header.children().last().append($btn);
+			}
 		});
 }
 

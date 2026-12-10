@@ -311,18 +311,21 @@
   {
    "fieldname": "incentive_paid",
    "label": "Incentive Paid",
-   "fieldtype": "Check"
+   "fieldtype": "Check",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "payment_date",
    "label": "Payment Date",
-   "fieldtype": "Date"
+   "fieldtype": "Date",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "payment_mode",
    "label": "Payment Mode",
    "fieldtype": "Select",
-   "options": "\nCash\nBank Transfer\nAdded to Salary\nCheque"
+   "options": "\nCash\nBank Transfer\nAdded to Salary\nCheque",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb_payment_tracking",
@@ -331,23 +334,27 @@
   {
    "fieldname": "payment_reference",
    "label": "Payment Reference",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "paid_by",
    "label": "Paid By",
    "fieldtype": "Link",
-   "options": "User"
+   "options": "User",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "individual_payment_confirmations",
    "label": "Individual Payment Confirmations",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "notes",
    "label": "Notes",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "amended_from",

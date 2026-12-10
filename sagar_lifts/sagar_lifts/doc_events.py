@@ -854,6 +854,30 @@ def get_sales_order_incentive_details(sales_order=None, quotation=None):
 
 
 @frappe.whitelist()
+def save_sales_order_incentive(incentive_name=None, quotation=None, data=None):
+	"""Create or update an SL Incentive Record directly from the Sales Order Incentive tab."""
+	import json
+
+	payload = json.loads(data) if isinstance(data, str) else dict(data or {})
+	if incentive_name and frappe.db.exists("SL Incentive Record", incentive_name):
+		frappe.has_permission("SL Incentive Record", "write", incentive_name, throw=True)
+		doc = frappe.get_doc("SL Incentive Record", incentive_name)
+		doc.update(payload)
+		if doc.docstatus == 1:
+			doc.save(ignore_permissions=True)
+		else:
+			doc.save()
+		return doc.as_dict()
+
+	frappe.has_permission("SL Incentive Record", "create", throw=True)
+	if quotation and not payload.get("quotation_reference"):
+		payload["quotation_reference"] = quotation
+	doc = frappe.get_doc({"doctype": "SL Incentive Record", **payload})
+	doc.insert()
+	return doc.as_dict()
+
+
+@frappe.whitelist()
 def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 	"""Record a completed call on a Lead, increment follow_up_count, and append a timeline Comment."""
 	frappe.has_permission("Lead", "write", lead, throw=True)
