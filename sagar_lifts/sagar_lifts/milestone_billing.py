@@ -133,7 +133,7 @@ def milestone_summary(sales_order: str, current: int | None = None) -> str:
 			n=n,
 			name=so.get(f"milestone_{n}_name"),
 			percent=pct,
-			amount=flt(so.grand_total) * pct / 100,
+			amount=flt(so.grand_total or so.get("contract_total_with_tax") or so.get("contract_value")) * pct / 100,
 			trigger=so.get(f"milestone_{n}_trigger_event"),
 			status=so.get(f"milestone_{n}_status"),
 			invoices=[i for i in invoices if i.milestone_number == str(n)],

@@ -75,8 +75,16 @@ def sales_order_validate_contract_value(doc, method=None):
 		doc.contract_value = doc.grand_total
 	if not flt(doc.get("contract_value")):
 		frappe.throw(_("Contract Value cannot be zero"))
-	if flt(doc.get("contract_value")) and not doc.get("contract_value_in_words"):
-		doc.contract_value_in_words = frappe.utils.money_in_words(doc.contract_value, doc.currency or "INR")
+
+	tax_rate = sum(flt(t.rate) for t in (doc.get("taxes") or []) if flt(t.rate)) or 18.0
+	doc.contract_gst_amount = flt(flt(doc.contract_value) * tax_rate / 100.0, 2)
+	doc.contract_total_with_tax = flt(flt(doc.contract_value) + flt(doc.contract_gst_amount), 2)
+	if not doc.get("items"):
+		doc.net_total = flt(doc.contract_value)
+		doc.total_taxes_and_charges = flt(doc.contract_gst_amount)
+		doc.grand_total = flt(doc.contract_total_with_tax)
+		doc.rounded_total = round(flt(doc.contract_total_with_tax))
+	doc.contract_value_in_words = frappe.utils.money_in_words(doc.contract_total_with_tax, doc.currency or "INR")
 
 
 @frappe.whitelist()
@@ -117,15 +125,14 @@ def sales_order_validate_milestone_total(doc, method=None):
 	# contract value to bill against.
 	from sagar_lifts.sagar_lifts.setup.sales_order import MILESTONE_COUNT
 
-	doc.contract_value = doc.grand_total
-	doc.contract_value_in_words = frappe.utils.money_in_words(doc.contract_value) if doc.contract_value else ""
+	base_total = flt(doc.get("contract_total_with_tax") or doc.get("contract_value") or doc.get("grand_total"))
 	total = 0
 	for i in range(1, MILESTONE_COUNT + 1):
 		percent = flt(doc.get(f"milestone_{i}_percent"))
-		doc.set(f"milestone_{i}_amount", flt(doc.contract_value) * percent / 100)
+		doc.set(f"milestone_{i}_amount", base_total * percent / 100)
 		total += percent
 	doc.milestone_percent_total = total
-	if doc.grand_total and abs(total - 100) > 0.01:
+	if base_total and abs(total - 100) > 0.01:
 		frappe.throw(_("Payment milestones must add up to 100% — currently {0}%").format(total))
 
 

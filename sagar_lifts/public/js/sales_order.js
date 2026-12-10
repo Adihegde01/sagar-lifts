@@ -115,14 +115,21 @@ frappe.ui.form.on("Sales Order", {
 		}
 	},
 	contract_value(frm) {
-		if (flt(frm.doc.contract_value) > 0) {
+		const cv = flt(frm.doc.contract_value);
+		if (cv > 0) {
+			const gst = flt((cv * 18) / 100, 2);
+			const total_with_tax = flt(cv + gst, 2);
+			frm.set_value("contract_gst_amount", gst);
+			frm.set_value("contract_total_with_tax", total_with_tax);
 			frappe
 				.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
-					amount: frm.doc.contract_value,
+					amount: total_with_tax,
 					currency: frm.doc.currency || "INR",
 				})
 				.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
 		} else {
+			frm.set_value("contract_gst_amount", 0);
+			frm.set_value("contract_total_with_tax", 0);
 			frm.set_value("contract_value_in_words", "");
 		}
 	},
