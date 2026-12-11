@@ -281,9 +281,14 @@ frappe.ui.form.on("Quotation", {
 		if (frm.doc.docstatus === 0) {
 			setTimeout(() => frm.remove_custom_button(__("Opportunity"), __("Get Items From")), 0);
 		}
-		const canAssignSenior = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "System Manager"].some(
-			(r) => frappe.user.has_role(r)
-		);
+		const canAssignSenior = [
+			"SL Admin",
+			"SL Management",
+			"SL Sales Admin",
+			"SL Sales Supervisor",
+			"SL Caller",
+			"System Manager",
+		].some((r) => frappe.user.has_role(r));
 		frm.set_df_property("assigned_senior", "read_only", canAssignSenior ? 0 : 1);
 		frm.set_df_property("senior_meeting_required", "read_only", canAssignSenior ? 0 : 1);
 

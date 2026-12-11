@@ -71,7 +71,7 @@ frappe.ui.form.on("Lead", {
 			(r) => frappe.user.has_role(r)
 		);
 		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
-		frm.set_df_property("assigned_senior", "read_only", canReassign ? 0 : 1);
+		frm.set_df_property("assigned_senior", "read_only", canReassign || frappe.user.has_role("SL Caller") ? 0 : 1);
 
 		if (frappe.user.has_role("SL Sales Senior") && frm.perm?.[0]?.write) {
 			frm.add_custom_button(__("Request Remark Update"), () => {
