@@ -220,6 +220,7 @@ DESK = {
 		"SL Sales",
 		"briefcase",
 		[
+			"SL Call Log",
 			"SL Clients Contacted",
 			"SL All Active Leads by Caller",
 			"SL Leads with No Activity 7+ Days",
