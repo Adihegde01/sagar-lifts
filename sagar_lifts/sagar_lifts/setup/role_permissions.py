@@ -271,6 +271,7 @@ BASELINE_MASTER_GRID = {
 	# Sales Orders / Invoices: company defaults, price lists, tax templates,
 	# cost centers, warehouses, and T&Cs.
 	"Company": {role: dict(read=1) for role in ALL_SL_ROLES},
+	"Currency": {role: dict(read=1) for role in ALL_SL_ROLES},
 	"Cost Center": {role: dict(read=1) for role in ALL_SL_ROLES},
 	"Price List": {role: dict(read=1) for role in ALL_SL_ROLES},
 	"Item Price": {role: dict(read=1) for role in ALL_SL_ROLES},
