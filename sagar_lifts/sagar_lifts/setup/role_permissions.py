@@ -101,6 +101,10 @@ CORE_DOCTYPE_GRID = {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Sales Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Management": dict(read=1),
+		"SL Billing": dict(read=1, write=1),
+		"SL Accounts Caller": dict(read=1),
+		"Accounts Manager": dict(read=1, write=1),
+		"Accounts User": dict(read=1, write=1),
 		"SL Sales": dict(read=1),
 		# each sees only the records naming them (notified of their share)
 		"SL Scouter": dict(read=1),
@@ -125,6 +129,7 @@ CORE_DOCTYPE_GRID = {
 	"Sales Order": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Management": dict(read=1, write=1),
+		"SL Sales Supervisor": dict(read=1),
 		"SL Collection Lead": dict(read=1),
 		"SL Billing": dict(read=1, write=1, create=1, submit=1),
 		# Same grant as SL Billing — SL Sales isn't in the guide at all; this

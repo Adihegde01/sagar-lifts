@@ -121,7 +121,112 @@ frappe.ui.form.on("Lead", {
 			(r) => frappe.user.has_role(r)
 		);
 		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
-		frm.set_df_property("assigned_senior", "read_only", canReassign || frappe.user.has_role("SL Caller") ? 0 : 1);
+		frm.set_df_property("assigned_senior", "read_only", canReassign ? 0 : 1);
+
+		if (frm.perm?.[0]?.write) {
+			frm.add_custom_button(__("Request Meeting"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Request Senior Meeting"),
+					fields: [
+						{
+							fieldname: "meeting_date",
+							label: __("Requested Meeting Date"),
+							fieldtype: "Date",
+							reqd: 1,
+							default: frm.doc.meeting_date || frappe.datetime.get_today(),
+						},
+						{
+							fieldname: "senior",
+							label: __("Suggested Senior"),
+							fieldtype: "Link",
+							options: "User",
+							default: frm.doc.assigned_senior || "",
+							get_query: () => ({
+								query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+								filters: { role: "SL Sales Senior" },
+							}),
+						},
+						{
+							fieldname: "notes",
+							label: __("Meeting Notes"),
+							fieldtype: "Small Text",
+						},
+					],
+					primary_action_label: __("Send Request"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.request_lead_meeting",
+							args: {
+								lead: frm.doc.name,
+								meeting_date: values.meeting_date,
+								senior: values.senior,
+								notes: values.notes,
+							},
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Meeting request sent for approval"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			});
+		}
+
+		if (canReassign) {
+			frm.add_custom_button(__("Approve Meeting"), () => {
+				const d = new frappe.ui.Dialog({
+					title: __("Approve Meeting & Assign Senior"),
+					fields: [
+						{
+							fieldname: "meeting_date",
+							label: __("Meeting Date"),
+							fieldtype: "Date",
+							reqd: 1,
+							default: frm.doc.meeting_date || frappe.datetime.get_today(),
+						},
+						{
+							fieldname: "senior",
+							label: __("Assigned Senior"),
+							fieldtype: "Link",
+							options: "User",
+							reqd: 1,
+							default: frm.doc.assigned_senior || "",
+							get_query: () => ({
+								query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+								filters: { role: "SL Sales Senior" },
+							}),
+						},
+						{
+							fieldname: "notes",
+							label: __("Approval Notes"),
+							fieldtype: "Small Text",
+						},
+					],
+					primary_action_label: __("Approve & Notify Senior"),
+					primary_action(values) {
+						frappe.call({
+							method: "sagar_lifts.sagar_lifts.doc_events.approve_lead_meeting",
+							args: {
+								lead: frm.doc.name,
+								meeting_date: values.meeting_date,
+								senior: values.senior,
+								notes: values.notes,
+							},
+							freeze: true,
+							callback() {
+								d.hide();
+								frm.reload_doc();
+								frappe.show_alert({ message: __("Meeting approved and Senior notified"), indicator: "green" });
+							},
+						});
+					},
+				});
+				d.show();
+			});
+		}
 
 		if (frappe.user.has_role("SL Sales Senior") && frm.perm?.[0]?.write) {
 			frm.add_custom_button(__("Request Remark Update"), () => {

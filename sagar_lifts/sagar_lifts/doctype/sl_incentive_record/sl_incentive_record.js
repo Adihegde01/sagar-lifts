@@ -58,6 +58,76 @@ function sync_role_percent_from_share(frm, role) {
 }
 
 const handlers = {
+	refresh(frm) {
+		if (frm.doc.docstatus === 1 && !frm.doc.incentive_paid) {
+			if (
+				frappe.user.has_role("SL Admin") ||
+				frappe.user.has_role("SL Sales Admin") ||
+				frappe.user.has_role("SL Management")
+			) {
+				frm.add_custom_button(__("Send to Accounts for Payment"), () => {
+					frappe.call({
+						method: "sagar_lifts.sagar_lifts.doctype.sl_incentive_record.sl_incentive_record.send_to_accounts_for_payment",
+						args: { incentive_record: frm.doc.name },
+						freeze: true,
+						callback() {
+							frappe.show_alert({ message: __("Accounts team notified for payment"), indicator: "green" });
+						},
+					});
+				});
+			}
+
+			if (
+				(frappe.user.has_role("SL Billing") ||
+					frappe.user.has_role("Accounts Manager") ||
+					frappe.user.has_role("Accounts User") ||
+					frappe.user.has_role("SL Admin")) &&
+				frm.perm?.[0]?.write
+			) {
+				frm.add_custom_button(__("Mark Incentive Paid"), () => {
+					const d = new frappe.ui.Dialog({
+						title: __("Mark Incentive Paid"),
+						fields: [
+							{
+								fieldname: "payment_date",
+								label: __("Payment Date"),
+								fieldtype: "Date",
+								reqd: 1,
+								default: frm.doc.payment_date || frappe.datetime.get_today(),
+							},
+							{
+								fieldname: "payment_mode",
+								label: __("Payment Mode"),
+								fieldtype: "Select",
+								options: "\nCash\nBank Transfer\nAdded to Salary\nCheque",
+								default: frm.doc.payment_mode || "Bank Transfer",
+							},
+							{
+								fieldname: "payment_reference",
+								label: __("Payment Reference"),
+								fieldtype: "Data",
+								default: frm.doc.payment_reference || "",
+							},
+						],
+						primary_action_label: __("Confirm Payment"),
+						primary_action(values) {
+							frm.set_value({
+								incentive_paid: 1,
+								payment_date: values.payment_date,
+								payment_mode: values.payment_mode,
+								payment_reference: values.payment_reference,
+								paid_by: frappe.session.user,
+							}).then(() => {
+								d.hide();
+								frm.save("Update");
+							});
+						},
+					});
+					d.show();
+				});
+			}
+		}
+	},
 	total_incentive_amount(frm) {
 		SL_INCENTIVE_ROLES.forEach((role) => {
 			if (!frm.doc[`${role}_involved`]) {

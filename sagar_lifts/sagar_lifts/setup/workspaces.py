@@ -72,6 +72,7 @@ WORKSPACES = {
 			("Purchase Invoice", "Purchase Invoices"),
 			("Payment Entry", "Payment Entries"),
 			("Sales Order", "Sales Orders"),
+			("SL Incentive Record", "Incentive Payments"),
 		],
 		["Total Outstanding", "Bad Debt Risk"],
 		["Outstanding by Developer", "Collections by Month"],
@@ -155,6 +156,7 @@ WORKSPACES = {
 			("SL Scout Report", "Scout Reports"),
 			("SL Quotation Request", "Quotation Requests"),
 			("Quotation", "Quotations"),
+			("Sales Order", "Sales Orders"),
 		],
 		SALES_CARDS,
 		["Lead Quality Distribution", "Leads by Source"],
@@ -182,7 +184,7 @@ WORKSPACES = {
 			("Customer", "Developers"),
 		],
 		SALES_CARDS + ["Orders This Month", "Incentives Pending Payment"],
-		["Monthly Orders Confirmed", "Opportunities by Stage", "Leads by Source", "Lead Quality Distribution"],
+		["Monthly Orders Confirmed", "Leads by Source", "Lead Quality Distribution"],
 	),
 	# legacy flat sales role — same view as Sales Admin until users move over
 	"SL Sales": (
@@ -434,6 +436,7 @@ def sync_after_migrate():
 	from sagar_lifts.sagar_lifts.setup.role_permissions import setup_role_permissions
 	from sagar_lifts.sagar_lifts.setup.sales_module_crm import setup_sales_module_crm_fields
 	from sagar_lifts.sagar_lifts.setup.sales_module_notifications import setup_sales_module_notifications
+	from sagar_lifts.sagar_lifts.setup.sales_module_reports import setup_sales_module_reports
 	from sagar_lifts.sagar_lifts.setup.sales_order import setup_sales_order_customization
 
 	setup_role_permissions()
@@ -442,7 +445,8 @@ def sync_after_migrate():
 	setup_print_formats()
 	setup_notifications()
 	setup_sales_module_notifications()
-	_restrict_india_compliance_icons()
+	setup_sales_module_reports()
+	setup_workspaces()
 
 	# Ensure every enabled Notification also creates an in-app System Notification.
 	frappe.db.sql(
