@@ -334,6 +334,41 @@ frappe.ui.form.on("Quotation", {
 			}, __("Follow Up"));
 		}
 
+		if (frm.doc.docstatus === 1) {
+			const isAdmin =
+				frappe.user.has_role("SL Admin") ||
+				frappe.user.has_role("SL Sales Admin") ||
+				frappe.user.has_role("System Manager");
+			if (!isAdmin) {
+				const followupFields = new Set([
+					"assigned_caller",
+					"next_follow_up_date",
+					"follow_up_remarks",
+					"previous_interactions_summary",
+					"number_of_follow_up_calls_done",
+					"developer_response_level",
+					"meeting_done",
+					"meeting_date",
+					"meeting_outcome",
+					"senior_meeting_required",
+					"assigned_senior",
+					"senior_meeting_date",
+					"senior_meeting_notes",
+					"order_lost_reason",
+				]);
+				for (const df of frm.meta.fields || []) {
+					if (
+						!["Section Break", "Column Break", "Tab Break", "HTML", "Fold", "Button"].includes(
+							df.fieldtype
+						) &&
+						!followupFields.has(df.fieldname)
+					) {
+						frm.set_df_property(df.fieldname, "read_only", 1);
+					}
+				}
+			}
+		}
+
 		if (frm.doc.docstatus === 1 && !["Lost", "Ordered", "Cancelled"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Request Revision"), () => {
 				const d = new frappe.ui.Dialog({

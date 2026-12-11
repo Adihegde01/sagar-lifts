@@ -1344,6 +1344,10 @@ def setup_sales_module_crm_fields():
 	if qtn_fu_cf := frappe.db.get_value("Custom Field", {"dt": "Quotation", "fieldname": "follow_up_status"}):
 		frappe.delete_doc("Custom Field", qtn_fu_cf, ignore_permissions=True)
 
+	for df in CUSTOM_FIELDS.get("Quotation", []):
+		if df.get("fieldtype") not in ("Section Break", "Column Break", "Tab Break", "HTML"):
+			df["allow_on_submit"] = 1
+
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 
 	# Place "Sagar Lifts Sales" as the 1st tab on Lead (with Status right under Customer Name),
@@ -1468,6 +1472,29 @@ def setup_sales_module_crm_fields():
 	frappe.db.sql(
 		"UPDATE `tabQuotation` SET status = 'Open', valid_till = NULL WHERE docstatus = 1 AND status = 'Expired'"
 	)
+
+	skip_std_submit_edit = {"naming_series", "amended_from"}
+	for field in frappe.get_all(
+		"DocField",
+		filters={
+			"parent": "Quotation",
+			"fieldtype": ["not in", ["Section Break", "Column Break", "Tab Break", "HTML", "Fold", "Button"]],
+		},
+		pluck="fieldname",
+	):
+		if field in skip_std_submit_edit:
+			continue
+		frappe.make_property_setter(
+			{
+				"doctype": "Quotation",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "allow_on_submit",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
 
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")

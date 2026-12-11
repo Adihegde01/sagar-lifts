@@ -734,6 +734,46 @@ def reassign_lead_caller(lead, caller, reason=None):
 	return {"assigned_caller": caller}
 
 
+QUOTATION_FOLLOWUP_FIELDS = frozenset({
+	"assigned_caller",
+	"next_follow_up_date",
+	"follow_up_remarks",
+	"previous_interactions_summary",
+	"number_of_follow_up_calls_done",
+	"developer_response_level",
+	"meeting_done",
+	"meeting_date",
+	"meeting_outcome",
+	"senior_meeting_required",
+	"assigned_senior",
+	"senior_meeting_date",
+	"senior_meeting_notes",
+	"order_lost_reason",
+	"status",
+})
+
+
+def quotation_validate_admin_edit_after_submit(doc, method=None):
+	"""Allow SL Admin / SL Sales Admin to edit any field after submit; keep other roles to follow-up fields."""
+	if frappe.flags.in_patch or frappe.flags.in_install or frappe.session.user == "Administrator":
+		return
+	if frappe.utils.has_common(frappe.get_roles(), ["SL Admin", "SL Sales Admin", "System Manager"]):
+		return
+	before = doc.get_doc_before_save()
+	if not before:
+		return
+	for df in frappe.get_meta("Quotation").fields:
+		if df.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML", "Fold", "Button"):
+			continue
+		if df.fieldname in QUOTATION_FOLLOWUP_FIELDS:
+			continue
+		if doc.get(df.fieldname) != before.get(df.fieldname):
+			frappe.throw(
+				_("Only SL Admin can modify {0} after Quotation submission.").format(df.label or df.fieldname),
+				frappe.PermissionError,
+			)
+
+
 def quotation_sync_caller_assignment(doc, method=None):
 	"""When assigned_caller or senior_meeting_required/assigned_senior is set/changed on Quotation, create ToDo & notify."""
 	if doc.get("senior_meeting_required") and doc.get("assigned_senior") and (
