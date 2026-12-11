@@ -292,19 +292,19 @@ QUOTATION_HTML = """
 <style>
 	@media print {
 		@page { margin: 0; }
-		.print-format { padding: 12mm 14mm !important; }
+		.print-format { padding: 7mm 10mm !important; }
 	}
-	.slq { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.45; }
-	.slq th, .slq td { color: #000 !important; background: none !important; padding: 5px 8px !important; vertical-align: top !important; }
+	.slq { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #000; line-height: 1.25; }
+	.slq th, .slq td { color: #000 !important; background: none !important; padding: 2.5px 6px !important; vertical-align: top !important; line-height: 1.25; }
 	.slq table { width: 100%; border-collapse: collapse; }
 	.slq .c { text-align: center; } .slq .r { text-align: right; } .slq .b { font-weight: bold; }
 	.slq .grid td, .slq .grid th { border: 1px solid #666; }
-	.slq .grid th { font-weight: bold; text-align: left; font-size: 12px; background: #fff !important; }
-	.slq .lbl { width: 26%; font-weight: bold; }
+	.slq .grid th { font-weight: bold; text-align: left; font-size: 11px; background: #fff !important; }
+	.slq .lbl { width: 25%; font-weight: bold; }
 	.slq .pre { white-space: pre-line; }
 	.slq .chk-list { margin: 0; padding: 0; list-style: none; }
-	.slq .chk-list li { margin-bottom: 3px; }
-	.slq .footer-block { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ccc; text-align: center; font-size: 11px; line-height: 1.45; }
+	.slq .chk-list li { margin-bottom: 1px; }
+	.slq .footer-block { margin-top: 8px; padding-top: 5px; border-top: 1px solid #ccc; text-align: center; font-size: 10px; line-height: 1.3; }
 </style>
 {% set qr = frappe.db.get_value("SL Quotation Request", doc.get("quotation_request"), ["developer_name", "site_name", "site_city", "site_address"], as_dict=1) if doc.get("quotation_request") else None %}
 {% set lt = doc.get("lift_type") or "" %}
@@ -318,27 +318,27 @@ QUOTATION_HTML = """
 	"Fire Evacuation Lift": "Commercial Offer for Firemen Evacuation Lift",
 }.get(lt, "Commercial Offer for " ~ (lt or "Elevator")) %}
 <div class="slq">
-	<div class="c" style="margin-bottom: 12px;">
-		<img src="/assets/sagar_lifts/images/sagar_new_logo.png" alt="Sagar Lifts" style="max-height: 80px; width: auto;">
+	<div class="c" style="margin-bottom: 6px;">
+		<img src="/assets/sagar_lifts/images/sagar_new_logo.png" alt="Sagar Lifts" style="max-height: 54px; width: auto;">
 	</div>
 
-	<table style="margin-bottom: 10px;">
+	<table style="margin-bottom: 5px;">
 		<tr>
 			<td style="padding: 0 !important; width: 55%;"><span class="b">Date :</span> {{ frappe.utils.formatdate(doc.transaction_date, "dd MMM yyyy") }}</td>
 			<td style="padding: 0 !important; width: 45%;" class="r b">{{ doc.name }}</td>
 		</tr>
 	</table>
 
-	<div style="margin-bottom: 8px;">
+	<div style="margin-bottom: 4px;">
 		<div>To,</div>
 		<div class="b">M/S {{ party_line }}</div>
 	</div>
 
-	<div class="c b" style="text-decoration: underline; margin: 10px 0 10px; font-size: 12.5px;">
+	<div class="c b" style="text-decoration: underline; margin: 5px 0 5px; font-size: 11px;">
 		Sub: {{ sub_title }}{% if s_name and lt not in ["Construction Lift", "Reinstalling of Construction Lift"] %} at {{ s_name }}{% endif %}
 	</div>
 
-	<div style="margin-bottom: 10px;">
+	<div style="margin-bottom: 5px;">
 		<div>Dear Sir,</div>
 		<div>We thank you for your valued subject inquiry drawings shared. As desired we are pleased to submit our offer as under:</div>
 	</div>
@@ -490,8 +490,8 @@ QUOTATION_HTML = """
 	</table>
 	{% endif %}
 
-	<div style="margin-top: 14px;">Hope you find our offer to your satisfaction and favor us with your order.</div>
-	<div style="margin-top: 10px;">
+	<div style="margin-top: 6px;">Hope you find our offer to your satisfaction and favor us with your order.</div>
+	<div style="margin-top: 4px;">
 		<div>Thanking you,</div>
 		<div class="b">Praharsh Rajani</div>
 		<div>Partner</div>
