@@ -93,6 +93,17 @@ NOTIFICATIONS = [
 	},
 	{
 		**BASE,
+		"name": "SL Quotation Follow Up Due Today",
+		"document_type": "Quotation",
+		"event": "Days After",
+		"date_changed": "next_follow_up_date",
+		"days_in_advance": 0,
+		"condition": "doc.docstatus == 1 and doc.status not in ('Won', 'Lost', 'Ordered', 'Cancelled') and doc.next_follow_up_date",
+		"subject": "Quotation Follow Up Due Today — {{ doc.customer_name or doc.party_name or doc.name }}",
+		"recipients": [_field("assigned_caller"), _role("SL Sales Supervisor")],
+	},
+	{
+		**BASE,
 		"name": "SL Follow Up Overdue",
 		"document_type": "Lead",
 		"event": "Days After",

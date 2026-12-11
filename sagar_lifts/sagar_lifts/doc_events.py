@@ -1031,12 +1031,14 @@ def log_quotation_followup(quotation, notes, next_follow_up_date=None):
 	if not (notes or "").strip():
 		frappe.throw(_("Please enter follow-up notes."))
 
+	doc = frappe.get_doc("Quotation", quotation)
 	updates = {"follow_up_remarks": notes.strip()}
 	if next_follow_up_date:
 		updates["next_follow_up_date"] = next_follow_up_date
+	if not doc.get("assigned_caller") and frappe.session.user not in ("Administrator", "Guest"):
+		updates["assigned_caller"] = frappe.session.user
 	frappe.db.set_value("Quotation", quotation, updates)
-
-	doc = frappe.get_doc("Quotation", quotation)
+	doc.reload()
 	user_name = frappe.utils.get_fullname(frappe.session.user)
 	next_fu = (
 		f"<br><b>Next Follow Up:</b> {frappe.utils.formatdate(next_follow_up_date)}"

@@ -76,17 +76,29 @@ def send_daily_caller_followup_notifications():
 	quotations = frappe.get_all(
 		"Quotation",
 		filters={
-			"assigned_caller": ["is", "set"],
 			"next_follow_up_date": ["<=", current_date],
 			"docstatus": 1,
 			"status": ["not in", ["Won", "Lost", "Ordered", "Cancelled"]],
 		},
-		fields=["name", "customer_name", "party_name", "next_follow_up_date", "assigned_caller"],
+		fields=["name", "customer_name", "party_name", "next_follow_up_date", "assigned_caller", "owner"],
 		order_by="next_follow_up_date asc",
 	)
 	for qtn in quotations:
-		entry = by_caller.setdefault(qtn.assigned_caller, {"leads": [], "quotations": []})
-		entry["quotations"].append(qtn)
+		targets = {qtn.assigned_caller} if qtn.assigned_caller else set()
+		if not targets:
+			targets.update(
+				frappe.get_all(
+					"ToDo",
+					filters={"reference_type": "Quotation", "reference_name": qtn.name, "status": "Open"},
+					pluck="allocated_to",
+				)
+			)
+		if not targets and qtn.owner and qtn.owner != "Administrator":
+			targets.add(qtn.owner)
+		for target in targets:
+			if target and target != "Guest":
+				entry = by_caller.setdefault(target, {"leads": [], "quotations": []})
+				entry["quotations"].append(qtn)
 
 	can_email = frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1})
 	for caller, items in by_caller.items():
