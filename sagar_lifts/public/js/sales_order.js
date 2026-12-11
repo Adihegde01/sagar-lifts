@@ -244,6 +244,12 @@ frappe.ui.form.on("Sales Order", {
 		}
 	},
 	refresh(frm) {
+		setTimeout(() => {
+			frm.remove_custom_button(__("Quotation"), __("Get Items From"));
+			$(frm.page.wrapper)
+				.find('.inner-group-button[data-label="Get%20Items%20From"], .inner-group-button[data-label="Get Items From"]')
+				.remove();
+		}, 0);
 		frm.set_df_property("more_info", "hidden", 1);
 		const more_info_tab = frm.layout?.tabs?.find((t) => t.df?.fieldname === "more_info");
 		if (more_info_tab) {
