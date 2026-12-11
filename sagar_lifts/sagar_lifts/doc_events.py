@@ -600,9 +600,9 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
 		if not frappe.utils.has_common(
 			frappe.get_roles(),
-			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
+			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Caller"],
 		):
-			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
+			frappe.throw(_("Only Caller, Supervisor, or Admin can assign a Senior to a meeting."))
 	if doc.status == "Expired":
 		doc.status = "Open"
 	if not doc.get("taxes_and_charges") and not doc.get("taxes"):
@@ -654,9 +654,15 @@ def lead_log_call_comment(doc, method=None):
 	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
 		if not frappe.utils.has_common(
 			frappe.get_roles(),
-			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
+			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Caller"],
 		):
-			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
+			frappe.throw(_("Only Caller, Supervisor, or Admin can assign a Senior to a meeting."))
+	if doc.get("meeting_scheduled") and doc.get("assigned_senior") and (
+		doc.has_value_changed("assigned_senior")
+		or doc.has_value_changed("meeting_scheduled")
+		or doc.has_value_changed("meeting_date")
+	):
+		_notify_lead_meeting(doc)
 	if doc.has_value_changed("assigned_caller") and not doc.flags.get("skip_caller_comment"):
 		old_doc = doc.get_doc_before_save()
 		old_caller = old_doc.get("assigned_caller") if old_doc else None
@@ -979,6 +985,66 @@ def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 	finally:
 		frappe.flags.sl_skip_comment_notify = False
 	return {"follow_up_count": call_no}
+
+
+def _notify_lead_meeting(doc):
+	"""Create ToDo and send system + email notification to Assigned Senior for a Lead meeting."""
+	senior = doc.get("assigned_senior")
+	if not senior or senior == "Guest":
+		return
+	if not frappe.db.exists("ToDo", {
+		"reference_type": "Lead",
+		"reference_name": doc.name,
+		"allocated_to": senior,
+		"status": "Open",
+	}):
+		frappe.get_doc({
+			"doctype": "ToDo",
+			"allocated_to": senior,
+			"reference_type": "Lead",
+			"reference_name": doc.name,
+			"date": doc.get("meeting_date") or today(),
+			"description": f"Meeting scheduled for Lead {doc.lead_name or doc.name}",
+		}).insert(ignore_permissions=True)
+
+	label = doc.get("lead_name") or doc.get("developer_name") or doc.name
+	date_str = frappe.utils.formatdate(doc.meeting_date) if doc.get("meeting_date") else "TBD"
+	subject = f"Meeting Scheduled: Lead {label} on {date_str}"
+	message = (
+		f"<p>A meeting has been scheduled for Lead <b>{frappe.utils.escape_html(label)}</b> ({doc.name}).</p>"
+		f"<p><b>Date:</b> {date_str}</p>"
+	)
+	_send_system_and_email_notification([senior], subject, message, "Lead", doc.name)
+
+
+@frappe.whitelist()
+def schedule_lead_meeting(lead, meeting_date, senior=None, notes=None):
+	"""Schedule a meeting on a Lead, assign Senior if provided, log comment, and notify."""
+	frappe.has_permission("Lead", "write", lead, throw=True)
+	if not meeting_date:
+		frappe.throw(_("Please select a Meeting Date."))
+
+	doc = frappe.get_doc("Lead", lead)
+	doc.meeting_scheduled = 1
+	doc.meeting_date = meeting_date
+	if senior:
+		doc.assigned_senior = senior
+	doc.save()
+
+	user_name = frappe.utils.get_fullname(frappe.session.user)
+	senior_name = frappe.utils.get_fullname(doc.assigned_senior) if doc.get("assigned_senior") else "Unassigned"
+	extra = f"<br>{frappe.utils.escape_html(notes.strip())}" if (notes or "").strip() else ""
+	frappe.flags.sl_skip_comment_notify = True
+	try:
+		doc.add_comment(
+			"Comment",
+			f"<b>Meeting Scheduled</b> for {frappe.utils.formatdate(meeting_date)} "
+			f"(Senior: {frappe.utils.escape_html(senior_name)}) by {frappe.utils.escape_html(user_name)}"
+			f"{extra}",
+		)
+	finally:
+		frappe.flags.sl_skip_comment_notify = False
+	return {"meeting_date": doc.meeting_date, "assigned_senior": doc.assigned_senior}
 
 
 @frappe.whitelist()
