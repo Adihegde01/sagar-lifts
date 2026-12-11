@@ -308,7 +308,10 @@ QUOTATION_HTML = """
 </style>
 {% set qr = frappe.db.get_value("SL Quotation Request", doc.get("quotation_request"), ["developer_name", "site_name", "site_city", "site_address"], as_dict=1) if doc.get("quotation_request") else None %}
 {% set lt = doc.get("lift_type") or "" %}
-{% set party_line = [((qr.developer_name if qr and qr.developer_name else None) or doc.customer_name or doc.party_name), (qr.site_name if qr else None), (qr.site_city if qr else None)] | select | join("-") %}
+{% set dev_name = (qr.developer_name if qr and qr.developer_name else None) or doc.get("developer_name") or doc.customer_name or doc.party_name %}
+{% set s_name = (qr.site_name if qr and qr.site_name else None) or doc.get("site_name") %}
+{% set s_city = (qr.site_city if qr and qr.site_city else None) or doc.get("site_city") %}
+{% set party_line = [dev_name, s_name, s_city] | select | join("-") %}
 {% set sub_title = {
 	"Construction Lift": "Commercial Offer for Men & Material Hoist at Project Premises",
 	"Reinstalling of Construction Lift": "Commercial Offer for Reinstalling of Men & Material Construction Hoist at Project Premises",
@@ -332,7 +335,7 @@ QUOTATION_HTML = """
 	</div>
 
 	<div class="c b" style="text-decoration: underline; margin: 10px 0 10px; font-size: 12.5px;">
-		Sub: {{ sub_title }}{% if qr and qr.site_name and lt not in ["Construction Lift", "Reinstalling of Construction Lift"] %} at {{ qr.site_name }}{% endif %}
+		Sub: {{ sub_title }}{% if s_name and lt not in ["Construction Lift", "Reinstalling of Construction Lift"] %} at {{ s_name }}{% endif %}
 	</div>
 
 	<div style="margin-bottom: 10px;">
