@@ -206,12 +206,11 @@ DESK = {
 	"Sagar Lifts - Service Manager": ("SL Service", "wrench", []),
 	"Sagar Lifts - Accounts Caller": ("SL Accounts Calling", "phone-call", []),
 	"Sagar Lifts - Scouting": ("SL Scouting", "map-pin", []),
-	"Sagar Lifts - Calling": ("SL Calling", "phone", ["SL Call Log", "SL Clients Contacted", "SL Quotations Expiring This Week"]),
+	"Sagar Lifts - Calling": ("SL Calling", "phone", ["SL Clients Contacted", "SL Quotations Expiring This Week"]),
 	"Sagar Lifts - Sales Supervisor": (
 		"SL Sales Supervisor",
 		"clipboard-check",
 		[
-			"SL Call Log",
 			"SL Clients Contacted",
 			"SL All Active Leads by Caller",
 			"SL Leads with No Activity 7+ Days",
@@ -223,7 +222,6 @@ DESK = {
 		"SL Sales",
 		"briefcase",
 		[
-			"SL Call Log",
 			"SL Clients Contacted",
 			"SL All Active Leads by Caller",
 			"SL Leads with No Activity 7+ Days",

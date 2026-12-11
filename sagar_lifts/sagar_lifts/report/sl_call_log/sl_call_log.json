@@ -21,21 +21,6 @@
  "roles": [
   {
    "role": "SL Admin"
-  },
-  {
-   "role": "SL Management"
-  },
-  {
-   "role": "SL Sales Admin"
-  },
-  {
-   "role": "SL Sales Supervisor"
-  },
-  {
-   "role": "SL Sales Senior"
-  },
-  {
-   "role": "SL Caller"
   }
  ]
 }
