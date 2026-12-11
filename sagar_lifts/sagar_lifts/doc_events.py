@@ -978,7 +978,6 @@ def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 		)
 	finally:
 		frappe.flags.sl_skip_comment_notify = False
-	_notify_followup_activity(doc, f"Call #{call_no} logged on Lead {doc.lead_name or doc.name}", notes.strip())
 	return {"follow_up_count": call_no}
 
 
