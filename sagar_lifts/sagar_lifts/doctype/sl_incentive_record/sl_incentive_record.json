@@ -12,7 +12,6 @@
   "site_name",
   "order_confirmation_date",
   "cb_order_reference",
-  "contract_value",
   "quotation_request_reference",
   "quotation_reference",
   "sb_fixed_incentive",
@@ -85,11 +84,6 @@
   {
    "fieldname": "cb_order_reference",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "contract_value",
-   "label": "Contract Value (₹)",
-   "fieldtype": "Currency"
   },
   {
    "fieldname": "quotation_request_reference",

@@ -1460,7 +1460,6 @@ def get_incentive_record_values_from_quotation(quotation):
 		"quotation_reference": qtn.name,
 		"quotation_request_reference": qtn.get("quotation_request"),
 		"developer_name": qtn.customer_name or qtn.party_name,
-		"contract_value": qtn.get("fe_total_price") or qtn.get("sl_total_price") or qtn.grand_total,
 	}
 
 	if qtn.get("assigned_caller"):
