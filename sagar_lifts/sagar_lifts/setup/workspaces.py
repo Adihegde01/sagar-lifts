@@ -409,19 +409,22 @@ def has_app_permission():
 
 
 def boot_session(bootinfo):
-	"""Hide India Compliance from the Desk apps screen and icons for non-Admin/Accounts users."""
-	if set(INDIA_COMPLIANCE_ROLES).intersection(frappe.get_roles()):
-		return
+	"""Hide Framework for all users and India Compliance for non-Admin/Accounts users."""
+	hide_apps = {"frappe"}
+	hide_icons = {"Framework"}
+	if not set(INDIA_COMPLIANCE_ROLES).intersection(frappe.get_roles()):
+		hide_apps.add("india_compliance")
+		hide_icons.update({"India Compliance", "GST India", "Income Tax India"})
+
 	for app in bootinfo.get("app_data") or []:
-		if app.get("app_name") == "india_compliance":
+		if app.get("app_name") in hide_apps:
 			app["on_apps_screen"] = False
 			app["dock"] = []
 	if bootinfo.get("desktop_icons"):
 		bootinfo.desktop_icons = [
 			icon
 			for icon in bootinfo.desktop_icons
-			if icon.get("app") != "india_compliance"
-			and icon.get("name") not in ("India Compliance", "GST India", "Income Tax India")
+			if icon.get("app") not in hide_apps and icon.get("name") not in hide_icons
 		]
 
 
