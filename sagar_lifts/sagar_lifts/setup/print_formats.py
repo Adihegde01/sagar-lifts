@@ -290,6 +290,10 @@ INVOICE_HTML = """
 
 QUOTATION_HTML = """
 <style>
+	@media print {
+		@page { margin: 0; }
+		.print-format { padding: 12mm 14mm !important; }
+	}
 	.slq { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.45; }
 	.slq th, .slq td { color: #000 !important; background: none !important; padding: 5px 8px !important; vertical-align: top !important; }
 	.slq table { width: 100%; border-collapse: collapse; }
