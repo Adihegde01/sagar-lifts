@@ -312,8 +312,34 @@ def setup_workspaces():
 		_desk_sidebar(label, title, icon, spec["shortcuts"], reports)
 		_desk_icon(label, icon, spec["roles"], idx)
 
+	_restrict_india_compliance_icons()
 	frappe.cache.delete_key("desktop_icons")
 	frappe.cache.delete_key("bootinfo")
+
+
+INDIA_COMPLIANCE_ROLES = [
+	"System Manager",
+	"SL Admin",
+	"SL Billing",
+	"SL Accounts Caller",
+	"Accounts Manager",
+	"Accounts User",
+]
+
+
+def _restrict_india_compliance_icons():
+	"""Show India Compliance Desktop Icons and Workspaces only to Admin and Accounts roles."""
+	for icon_name in ("India Compliance", "GST India", "Income Tax India"):
+		if frappe.db.exists("Desktop Icon", icon_name):
+			di = frappe.get_doc("Desktop Icon", icon_name)
+			di.set("roles", [{"role": r} for r in INDIA_COMPLIANCE_ROLES])
+			di.save(ignore_permissions=True)
+
+	for ws_name in ("GST India", "Income Tax India"):
+		if frappe.db.exists("Workspace", ws_name):
+			ws = frappe.get_doc("Workspace", ws_name)
+			ws.set("roles", [{"role": r} for r in INDIA_COMPLIANCE_ROLES])
+			ws.save(ignore_permissions=True)
 
 
 def _owned_by_admin(doctype, name):
@@ -400,6 +426,7 @@ def sync_after_migrate():
 	setup_print_formats()
 	setup_notifications()
 	setup_sales_module_notifications()
+	_restrict_india_compliance_icons()
 
 	# Ensure every enabled Notification also creates an in-app System Notification.
 	frappe.db.sql(
