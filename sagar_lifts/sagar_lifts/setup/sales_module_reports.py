@@ -41,18 +41,6 @@ REPORTS = [
 		""",
 	},
 	{
-		"report_name": "SL Quotations Expiring This Week",
-		"ref_doctype": "Quotation",
-		"roles": ["SL Admin", "SL Sales", "SL Sales Admin", "SL Caller"],
-		"query": """
-			select name, party_name, valid_till, status, grand_total
-			from `tabQuotation`
-			where valid_till between curdate() and date_add(curdate(), interval 7 day)
-				and status = 'Open'
-			order by valid_till
-		""",
-	},
-	{
 		"report_name": "SL Opportunity Conversion Rate",
 		"ref_doctype": "Opportunity",
 		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
@@ -121,6 +109,9 @@ REPORTS = [
 
 
 def setup_sales_module_reports():
+	if frappe.db.exists("Report", "SL Quotations Expiring This Week"):
+		frappe.delete_doc("Report", "SL Quotations Expiring This Week", ignore_permissions=True, force=True)
+
 	for spec in REPORTS:
 		if frappe.db.exists("Report", spec["report_name"]):
 			doc = frappe.get_doc("Report", spec["report_name"])
