@@ -25,6 +25,8 @@ code_only_modules = {
 	"sagar-lifts": ["SL Management"],
 }
 
+boot_session = "sagar_lifts.sagar_lifts.setup.workspaces.boot_session"
+
 # Includes in <head>
 # ------------------
 

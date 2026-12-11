@@ -409,6 +409,23 @@ def has_app_permission():
 	return bool(allowed_roles & set(frappe.get_roles()))
 
 
+def boot_session(bootinfo):
+	"""Hide India Compliance from the Desk apps screen and icons for non-Admin/Accounts users."""
+	if set(INDIA_COMPLIANCE_ROLES).intersection(frappe.get_roles()):
+		return
+	for app in bootinfo.get("app_data") or []:
+		if app.get("app_name") == "india_compliance":
+			app["on_apps_screen"] = False
+			app["dock"] = []
+	if bootinfo.get("desktop_icons"):
+		bootinfo.desktop_icons = [
+			icon
+			for icon in bootinfo.desktop_icons
+			if icon.get("app") != "india_compliance"
+			and icon.get("name") not in ("India Compliance", "GST India", "Income Tax India")
+		]
+
+
 def sync_after_migrate():
 	"""Ensure role permissions, CRM fields, print formats, and the standard Dock stay active after migrate."""
 	from sagar_lifts.sagar_lifts.setup.notifications import setup_notifications
