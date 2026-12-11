@@ -43,6 +43,15 @@ OWN_RECORDS = {
 		"SL Sales Senior": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
 		" or `tabSL Quotation Request`.lead_reference in (select name from `tabLead` where assigned_senior = {user}))",
 	},
+	"Quotation": {
+		"SL Caller": "(`tabQuotation`.assigned_caller = {user}"
+		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where assigned_caller = {user}))"
+		" or `tabQuotation`.quotation_request in (select name from `tabSL Quotation Request` where requested_by = {user} or owner = {user}"
+		" or lead_reference in (select name from `tabLead` where assigned_caller = {user}))"
+		" or `tabQuotation`.name in (select reference_name from `tabToDo` where reference_type = 'Quotation' and allocated_to = {user} and status != 'Cancelled'))",
+		"SL Sales Senior": "(`tabQuotation`.assigned_senior = {user}"
+		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where assigned_senior = {user})))",
+	},
 	"SL Incentive Record": {
 		role: "{user} in (`tabSL Incentive Record`.scouter_name, `tabSL Incentive Record`.caller_name,"
 		" `tabSL Incentive Record`.senior_name, `tabSL Incentive Record`.admin_name,"
@@ -85,6 +94,10 @@ def scout_report_query(user=None, doctype=None):
 
 def quotation_request_query(user=None, doctype=None):
 	return own_records_condition("SL Quotation Request", user)
+
+
+def quotation_query(user=None, doctype=None):
+	return own_records_condition("Quotation", user)
 
 
 def incentive_record_query(user=None, doctype=None):

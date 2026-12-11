@@ -181,11 +181,12 @@ permission_query_conditions = {
 	"Lead": "sagar_lifts.sagar_lifts.sales_permissions.lead_query",
 	"SL Scout Report": "sagar_lifts.sagar_lifts.sales_permissions.scout_report_query",
 	"SL Quotation Request": "sagar_lifts.sagar_lifts.sales_permissions.quotation_request_query",
+	"Quotation": "sagar_lifts.sagar_lifts.sales_permissions.quotation_query",
 	"SL Incentive Record": "sagar_lifts.sagar_lifts.sales_permissions.incentive_record_query",
 }
 has_permission = {
 	dt: "sagar_lifts.sagar_lifts.sales_permissions.has_own_record_permission"
-	for dt in ("Lead", "SL Scout Report", "SL Quotation Request", "SL Incentive Record")
+	for dt in ("Lead", "SL Scout Report", "SL Quotation Request", "Quotation", "SL Incentive Record")
 }
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
