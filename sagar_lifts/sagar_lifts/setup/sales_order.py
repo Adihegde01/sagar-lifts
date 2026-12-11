@@ -1566,6 +1566,15 @@ def setup_sales_order_customization():
 		"sec_tax_breakup",
 		"other_charges_calculation",
 		"more_info",
+		"section_break_78",
+		"sales_team_section_break",
+		"section_break1",
+		"loyalty_points_redemption",
+		"auto_repeat_section",
+		"printing_details",
+		"gst_section",
+		"utm_analytics_section",
+		"additional_info_section",
 		"connections_tab",
 	):
 		frappe.make_property_setter(

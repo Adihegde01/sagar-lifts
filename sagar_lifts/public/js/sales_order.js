@@ -244,6 +244,11 @@ frappe.ui.form.on("Sales Order", {
 		}
 	},
 	refresh(frm) {
+		frm.set_df_property("more_info", "hidden", 1);
+		const more_info_tab = frm.layout?.tabs?.find((t) => t.df?.fieldname === "more_info");
+		if (more_info_tab) {
+			more_info_tab.toggle(false);
+		}
 		render_incentive_tab(frm);
 		if (frm.doc.docstatus === 1) {
 			frappe
