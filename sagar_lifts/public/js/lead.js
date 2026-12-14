@@ -175,7 +175,7 @@ frappe.ui.form.on("Lead", {
 			});
 		}
 
-		if (canReassign) {
+		if (canReassign && frm.doc.assigned_senior && frm.doc.meeting_approval_status === "Pending Approval") {
 			frm.add_custom_button(__("Approve Meeting"), () => {
 				const d = new frappe.ui.Dialog({
 					title: __("Approve Meeting & Assign Senior"),
