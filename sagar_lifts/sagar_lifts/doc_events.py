@@ -804,7 +804,12 @@ QUOTATION_FOLLOWUP_FIELDS = frozenset({
 
 def quotation_validate_admin_edit_after_submit(doc, method=None):
 	"""Allow SL Admin / SL Sales Admin to edit any field after submit; keep other roles to follow-up fields."""
-	if frappe.flags.in_patch or frappe.flags.in_install or frappe.session.user == "Administrator":
+	if (
+		frappe.flags.in_patch
+		or frappe.flags.in_install
+		or frappe.session.user == "Administrator"
+		or doc.flags.get("sl_approving_meeting")
+	):
 		return
 	if frappe.utils.has_common(frappe.get_roles(), ["SL Admin", "SL Sales Admin", "System Manager"]):
 		return
@@ -815,6 +820,15 @@ def quotation_validate_admin_edit_after_submit(doc, method=None):
 		if df.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML", "Fold", "Button"):
 			continue
 		if df.fieldname in QUOTATION_FOLLOWUP_FIELDS:
+			continue
+		if df.fieldtype in ("Table", "Table MultiSelect"):
+			cur_rows = [(r.get("name"), r.get("idx"), r.get("item_code"), r.get("qty"), r.get("rate")) for r in (doc.get(df.fieldname) or [])]
+			old_rows = [(r.get("name"), r.get("idx"), r.get("item_code"), r.get("qty"), r.get("rate")) for r in (before.get(df.fieldname) or [])]
+			if cur_rows != old_rows:
+				frappe.throw(
+					_("Only SL Admin can modify {0} after Quotation submission.").format(df.label or df.fieldname),
+					frappe.PermissionError,
+				)
 			continue
 		if doc.get(df.fieldname) != before.get(df.fieldname):
 			frappe.throw(
