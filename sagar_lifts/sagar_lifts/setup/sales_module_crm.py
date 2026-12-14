@@ -1212,9 +1212,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "sl_quotation_follow_up_section",
 		},
 		{
+			"fieldname": "change_caller_btn",
+			"label": "Change Caller",
+			"fieldtype": "Button",
+			"insert_after": "assigned_caller",
+		},
+		{
 			"fieldname": "sl_quotation_follow_up_col",
 			"fieldtype": "Column Break",
-			"insert_after": "assigned_caller",
+			"insert_after": "change_caller_btn",
 		},
 		{
 			"fieldname": "next_follow_up_date",

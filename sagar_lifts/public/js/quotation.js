@@ -536,58 +536,7 @@ frappe.ui.form.on("Quotation", {
 		const canAssign = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor", "SL Sales Senior", "System Manager"].some(
 			(r) => frappe.user.has_role(r)
 		);
-		if (canAssign && frm.perm?.[0]?.write) {
-			frm.add_custom_button(__("Assign to Caller"), () => {
-				const d = new frappe.ui.Dialog({
-					title: __("Assign Quotation Follow-up to Caller"),
-					fields: [
-						{
-							fieldname: "caller",
-							label: __("Caller"),
-							fieldtype: "Link",
-							options: "User",
-							reqd: 1,
-							default: frm.doc.assigned_caller || "",
-							get_query: () => ({
-								query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
-								filters: { role: "SL Caller" },
-							}),
-						},
-						{
-							fieldname: "next_follow_up_date",
-							label: __("Next Follow Up Date"),
-							fieldtype: "Date",
-							default: frm.doc.next_follow_up_date || frappe.datetime.get_today(),
-						},
-						{
-							fieldname: "instructions",
-							label: __("Follow-up Instructions"),
-							fieldtype: "Small Text",
-							default: frm.doc.follow_up_remarks || "",
-						},
-					],
-					primary_action_label: __("Assign"),
-					primary_action(values) {
-						frappe.call({
-							method: "sagar_lifts.sagar_lifts.doc_events.assign_quotation_caller",
-							args: {
-								quotation: frm.doc.name,
-								caller: values.caller,
-								next_follow_up_date: values.next_follow_up_date,
-								instructions: values.instructions,
-							},
-							freeze: true,
-							callback() {
-								d.hide();
-								frm.reload_doc();
-								frappe.show_alert({ message: __("Follow-up assigned to caller"), indicator: "green" });
-							},
-						});
-					},
-				});
-				d.show();
-			}, __("Follow Up"));
-		}
+		frm.toggle_display("change_caller_btn", Boolean(canAssign && frm.perm?.[0]?.write && !frm.is_new()));
 
 		if (frm.perm?.[0]?.write) {
 			frm.add_custom_button(__("Log Follow-up"), () => {
@@ -628,5 +577,55 @@ frappe.ui.form.on("Quotation", {
 				d.show();
 			}, __("Follow Up"));
 		}
+	},
+	change_caller_btn(frm) {
+		const d = new frappe.ui.Dialog({
+			title: __("Change Caller"),
+			fields: [
+				{
+					fieldname: "caller",
+					label: __("Caller"),
+					fieldtype: "Link",
+					options: "User",
+					reqd: 1,
+					default: frm.doc.assigned_caller || "",
+					get_query: () => ({
+						query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+						filters: { role: "SL Caller" },
+					}),
+				},
+				{
+					fieldname: "next_follow_up_date",
+					label: __("Next Follow Up Date"),
+					fieldtype: "Date",
+					default: frm.doc.next_follow_up_date || frappe.datetime.get_today(),
+				},
+				{
+					fieldname: "instructions",
+					label: __("Follow-up Instructions"),
+					fieldtype: "Small Text",
+					default: frm.doc.follow_up_remarks || "",
+				},
+			],
+			primary_action_label: __("Change Caller"),
+			primary_action(values) {
+				frappe.call({
+					method: "sagar_lifts.sagar_lifts.doc_events.assign_quotation_caller",
+					args: {
+						quotation: frm.doc.name,
+						caller: values.caller,
+						next_follow_up_date: values.next_follow_up_date,
+						instructions: values.instructions,
+					},
+					freeze: true,
+					callback() {
+						d.hide();
+						frm.reload_doc();
+						frappe.show_alert({ message: __("Caller updated"), indicator: "green" });
+					},
+				});
+			},
+		});
+		d.show();
 	},
 });
