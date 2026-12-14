@@ -59,6 +59,34 @@ function sync_role_percent_from_share(frm, role) {
 
 const handlers = {
 	refresh(frm) {
+		const isAccountsOnly =
+			(frappe.user.has_role("SL Billing") ||
+				frappe.user.has_role("Accounts Manager") ||
+				frappe.user.has_role("Accounts User") ||
+				frappe.user.has_role("SL Accounts Caller")) &&
+			!frappe.user.has_role("SL Admin") &&
+			!frappe.user.has_role("SL Sales Admin") &&
+			!frappe.user.has_role("System Manager");
+		if (frm.doc.docstatus === 1 && isAccountsOnly) {
+			const paymentFields = new Set([
+				"incentive_paid",
+				"payment_date",
+				"payment_mode",
+				"payment_reference",
+				"paid_by",
+				"individual_payment_confirmations",
+				"notes",
+			]);
+			for (const df of frm.meta.fields || []) {
+				if (
+					!["Section Break", "Column Break", "Tab Break", "HTML"].includes(df.fieldtype) &&
+					!paymentFields.has(df.fieldname)
+				) {
+					frm.set_df_property(df.fieldname, "read_only", 1);
+				}
+			}
+		}
+
 		if (frm.doc.docstatus === 1 && !frm.doc.incentive_paid) {
 			if (
 				frappe.user.has_role("SL Admin") ||
