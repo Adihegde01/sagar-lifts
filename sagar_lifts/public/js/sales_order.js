@@ -230,11 +230,14 @@ function update_rate_gst(frm, rateField, gstField, totalField) {
 function recalc_contract_totals(frm) {
 	const cv = flt(frm.doc.contract_value);
 	const jr = flt(frm.doc.jumping_rate);
-	const jumping_with_gst = jr > 0 ? flt(jr + flt((jr * 18) / 100, 2), 2) : 0;
+	const amc = flt(frm.doc.monthly_amc_rate);
+	const extras_with_gst =
+		(jr > 0 ? flt(jr + flt((jr * 18) / 100, 2), 2) : 0) +
+		(amc > 0 ? flt(amc + flt((amc * 18) / 100, 2), 2) : 0);
 
 	if (cv > 0) {
 		const gst = flt((cv * 18) / 100, 2);
-		const total_with_tax = flt(cv + gst + jumping_with_gst, 2);
+		const total_with_tax = flt(cv + gst + extras_with_gst, 2);
 		frm.set_value("contract_gst_amount", gst);
 		frm.set_value("contract_total_with_tax", total_with_tax);
 		frappe
@@ -245,11 +248,11 @@ function recalc_contract_totals(frm) {
 			.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
 	} else {
 		frm.set_value("contract_gst_amount", 0);
-		frm.set_value("contract_total_with_tax", jumping_with_gst);
-		if (jumping_with_gst > 0) {
+		frm.set_value("contract_total_with_tax", extras_with_gst);
+		if (extras_with_gst > 0) {
 			frappe
 				.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
-					amount: jumping_with_gst,
+					amount: extras_with_gst,
 					currency: frm.doc.currency || "INR",
 				})
 				.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
@@ -274,6 +277,7 @@ frappe.ui.form.on("Sales Order", {
 	},
 	monthly_amc_rate(frm) {
 		update_rate_gst(frm, "monthly_amc_rate", "monthly_amc_gst_amount", "monthly_amc_with_gst");
+		recalc_contract_totals(frm);
 	},
 	contract_value(frm) {
 		recalc_contract_totals(frm);
