@@ -46,9 +46,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "scout_report_reference",
 		},
 		{
+			"fieldname": "change_caller_btn",
+			"label": "Change Caller",
+			"fieldtype": "Button",
+			"insert_after": "assigned_caller",
+		},
+		{
 			"fieldname": "sl_lead_tracking_col",
 			"fieldtype": "Column Break",
-			"insert_after": "assigned_caller",
+			"insert_after": "change_caller_btn",
 		},
 		{
 			"fieldname": "assigned_senior",
