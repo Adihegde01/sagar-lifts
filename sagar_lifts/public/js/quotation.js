@@ -413,7 +413,7 @@ frappe.ui.form.on("Quotation", {
 			) {
 				frm.add_custom_button(__("Approve Meeting"), () => {
 					const d = new frappe.ui.Dialog({
-						title: __("Approve Meeting & Assign Senior"),
+						title: __("Approve Meeting"),
 						fields: [
 							{
 								fieldname: "meeting_date",
@@ -421,18 +421,6 @@ frappe.ui.form.on("Quotation", {
 								fieldtype: "Date",
 								reqd: 1,
 								default: frm.doc.senior_meeting_date || frappe.datetime.get_today(),
-							},
-							{
-								fieldname: "senior",
-								label: __("Assigned Senior"),
-								fieldtype: "Link",
-								options: "User",
-								reqd: 1,
-								default: frm.doc.assigned_senior || "",
-								get_query: () => ({
-									query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
-									filters: { role: "SL Sales Senior" },
-								}),
 							},
 							{
 								fieldname: "notes",
@@ -447,7 +435,7 @@ frappe.ui.form.on("Quotation", {
 								args: {
 									quotation: frm.doc.name,
 									meeting_date: values.meeting_date,
-									senior: values.senior,
+									senior: frm.doc.assigned_senior,
 									notes: values.notes,
 								},
 								freeze: true,
