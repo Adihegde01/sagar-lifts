@@ -227,6 +227,38 @@ function update_rate_gst(frm, rateField, gstField, totalField) {
 	}
 }
 
+function recalc_contract_totals(frm) {
+	const cv = flt(frm.doc.contract_value);
+	const jr = flt(frm.doc.jumping_rate);
+	const jumping_with_gst = jr > 0 ? flt(jr + flt((jr * 18) / 100, 2), 2) : 0;
+
+	if (cv > 0) {
+		const gst = flt((cv * 18) / 100, 2);
+		const total_with_tax = flt(cv + gst + jumping_with_gst, 2);
+		frm.set_value("contract_gst_amount", gst);
+		frm.set_value("contract_total_with_tax", total_with_tax);
+		frappe
+			.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
+				amount: total_with_tax,
+				currency: frm.doc.currency || "INR",
+			})
+			.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
+	} else {
+		frm.set_value("contract_gst_amount", 0);
+		frm.set_value("contract_total_with_tax", jumping_with_gst);
+		if (jumping_with_gst > 0) {
+			frappe
+				.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
+					amount: jumping_with_gst,
+					currency: frm.doc.currency || "INR",
+				})
+				.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
+		} else {
+			frm.set_value("contract_value_in_words", "");
+		}
+	}
+}
+
 frappe.ui.form.on("Sales Order", {
 	onload(frm) {
 		// show the Job Number this order will get as soon as the form opens
@@ -238,28 +270,13 @@ frappe.ui.form.on("Sales Order", {
 	},
 	jumping_rate(frm) {
 		update_rate_gst(frm, "jumping_rate", "jumping_rate_gst_amount", "jumping_rate_with_gst");
+		recalc_contract_totals(frm);
 	},
 	monthly_amc_rate(frm) {
 		update_rate_gst(frm, "monthly_amc_rate", "monthly_amc_gst_amount", "monthly_amc_with_gst");
 	},
 	contract_value(frm) {
-		const cv = flt(frm.doc.contract_value);
-		if (cv > 0) {
-			const gst = flt((cv * 18) / 100, 2);
-			const total_with_tax = flt(cv + gst, 2);
-			frm.set_value("contract_gst_amount", gst);
-			frm.set_value("contract_total_with_tax", total_with_tax);
-			frappe
-				.call("sagar_lifts.sagar_lifts.doc_events.get_amount_in_words", {
-					amount: total_with_tax,
-					currency: frm.doc.currency || "INR",
-				})
-				.then(({ message }) => message && frm.set_value("contract_value_in_words", message));
-		} else {
-			frm.set_value("contract_gst_amount", 0);
-			frm.set_value("contract_total_with_tax", 0);
-			frm.set_value("contract_value_in_words", "");
-		}
+		recalc_contract_totals(frm);
 	},
 	refresh(frm) {
 		setTimeout(() => {

@@ -95,7 +95,10 @@ def sales_order_validate_contract_value(doc, method=None):
 		return
 
 	doc.contract_gst_amount = flt(flt(doc.contract_value) * tax_rate / 100.0, 2)
-	doc.contract_total_with_tax = flt(flt(doc.contract_value) + flt(doc.contract_gst_amount), 2)
+	doc.contract_total_with_tax = flt(
+		flt(doc.contract_value) + flt(doc.contract_gst_amount) + flt(doc.get("jumping_rate_with_gst")),
+		2,
+	)
 	if not doc.get("items"):
 		doc.net_total = flt(doc.contract_value)
 		doc.total_taxes_and_charges = flt(doc.contract_gst_amount)
