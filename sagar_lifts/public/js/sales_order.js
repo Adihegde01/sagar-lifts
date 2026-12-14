@@ -283,12 +283,14 @@ frappe.ui.form.on("Sales Order", {
 		recalc_contract_totals(frm);
 	},
 	refresh(frm) {
-		setTimeout(() => {
+		const hideGetItemsFrom = () => {
 			frm.remove_custom_button(__("Quotation"), __("Get Items From"));
 			$(frm.page.wrapper)
-				.find('.inner-group-button[data-label="Get%20Items%20From"], .inner-group-button[data-label="Get Items From"]')
+				.find(".inner-group-button")
+				.filter((_, el) => $(el).attr("data-label") === "Get Items From" || $(el).text().includes("Get Items From"))
 				.remove();
-		}, 0);
+		};
+		[0, 150, 500].forEach((ms) => setTimeout(hideGetItemsFrom, ms));
 		frm.set_df_property("more_info", "hidden", 1);
 		const more_info_tab = frm.layout?.tabs?.find((t) => t.df?.fieldname === "more_info");
 		if (more_info_tab) {
