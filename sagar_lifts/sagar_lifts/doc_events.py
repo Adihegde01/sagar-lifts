@@ -614,15 +614,16 @@ def quotation_mark_request_generated(doc, method=None):
 		frappe.db.set_value("Lead", doc.party_name, "quotation_number", doc.name)
 
 
+def _is_meeting_approver():
+	return frappe.session.user == "Administrator" or frappe.utils.has_common(
+		frappe.get_roles(),
+		["System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
+	)
+
+
 def quotation_ensure_taxes_and_caller(doc, method=None):
 	"""Ensure Quotation calculates taxes (defaulting Output GST In-state - SL if unset)
 	and inherits assigned_caller from its SL Quotation Request or Lead."""
-	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
-		if not frappe.utils.has_common(
-			frappe.get_roles(),
-			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
-		):
-			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
 	if doc.status == "Expired":
 		doc.status = "Open"
 	if not doc.get("taxes_and_charges") and not doc.get("taxes"):
@@ -671,13 +672,37 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 
 def lead_log_call_comment(doc, method=None):
 	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
-	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior"):
-		if not frappe.utils.has_common(
-			frappe.get_roles(),
-			["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
-		):
-			frappe.throw(_("Only Supervisor or Admin can assign a Senior to a meeting."))
-	if doc.get("meeting_scheduled") and doc.get("assigned_senior") and (
+	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior") and not doc.flags.get("sl_skip_meeting_auto"):
+		if _is_meeting_approver():
+			doc.db_set("meeting_approval_status", "Approved", update_modified=False)
+			doc.meeting_approval_status = "Approved"
+		else:
+			doc.db_set({"meeting_approval_status": "Pending Approval", "meeting_scheduled": 0}, update_modified=False)
+			doc.meeting_approval_status = "Pending Approval"
+			doc.meeting_scheduled = 0
+			user_name = frappe.utils.get_fullname(frappe.session.user)
+			senior_name = frappe.utils.get_fullname(doc.assigned_senior)
+			date_txt = f" for {frappe.utils.formatdate(doc.meeting_date)}" if doc.get("meeting_date") else ""
+			frappe.flags.sl_skip_comment_notify = True
+			try:
+				doc.add_comment(
+					"Comment",
+					f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
+					f"by {frappe.utils.escape_html(user_name)}",
+				)
+			finally:
+				frappe.flags.sl_skip_comment_notify = False
+			label = doc.get("lead_name") or doc.get("developer_name") or doc.name
+			_send_system_and_email_notification(
+				_meeting_approvers(),
+				f"Meeting Approval Requested: Lead {label}",
+				f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Lead "
+				f"<b>{frappe.utils.escape_html(label)}</b> ({doc.name}) with Senior "
+				f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>",
+				"Lead",
+				doc.name,
+			)
+	if doc.get("meeting_scheduled") and doc.get("assigned_senior") and doc.get("meeting_approval_status") != "Pending Approval" and (
 		doc.has_value_changed("assigned_senior")
 		or doc.has_value_changed("meeting_scheduled")
 		or doc.has_value_changed("meeting_date")
@@ -771,6 +796,7 @@ QUOTATION_FOLLOWUP_FIELDS = frozenset({
 	"meeting_date",
 	"meeting_outcome",
 	"senior_meeting_required",
+	"meeting_approval_status",
 	"assigned_senior",
 	"senior_meeting_date",
 	"senior_meeting_notes",
@@ -802,10 +828,53 @@ def quotation_validate_admin_edit_after_submit(doc, method=None):
 
 def quotation_sync_caller_assignment(doc, method=None):
 	"""When assigned_caller or senior_meeting_required/assigned_senior is set/changed on Quotation, create ToDo & notify."""
-	if doc.get("senior_meeting_required") and doc.get("assigned_senior") and (
-		doc.has_value_changed("senior_meeting_required")
-		or doc.has_value_changed("assigned_senior")
-		or doc.has_value_changed("senior_meeting_date")
+	if doc.get("assigned_senior") and (
+		doc.has_value_changed("assigned_senior") or doc.has_value_changed("senior_meeting_required")
+	) and not doc.flags.get("sl_skip_meeting_auto"):
+		if _is_meeting_approver():
+			if doc.get("meeting_approval_status") != "Approved":
+				doc.db_set("meeting_approval_status", "Approved", update_modified=False)
+				doc.meeting_approval_status = "Approved"
+		else:
+			doc.db_set(
+				{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval"},
+				update_modified=False,
+			)
+			doc.senior_meeting_required = 1
+			doc.meeting_approval_status = "Pending Approval"
+			user_name = frappe.utils.get_fullname(frappe.session.user)
+			senior_name = frappe.utils.get_fullname(doc.assigned_senior)
+			date_txt = f" for {frappe.utils.formatdate(doc.senior_meeting_date)}" if doc.get("senior_meeting_date") else ""
+			extra = f"<br>{frappe.utils.escape_html(doc.senior_meeting_notes.strip())}" if (doc.get("senior_meeting_notes") or "").strip() else ""
+			frappe.flags.sl_skip_comment_notify = True
+			try:
+				doc.add_comment(
+					"Comment",
+					f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
+					f"by {frappe.utils.escape_html(user_name)}{extra}",
+				)
+			finally:
+				frappe.flags.sl_skip_comment_notify = False
+			label = doc.customer_name or doc.party_name or doc.name
+			_send_system_and_email_notification(
+				_meeting_approvers(),
+				f"Meeting Approval Requested: Quotation {label}",
+				f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Quotation "
+				f"<b>{frappe.utils.escape_html(doc.name)}</b> ({frappe.utils.escape_html(label)}) with Senior "
+				f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>{extra}",
+				"Quotation",
+				doc.name,
+			)
+
+	if (
+		doc.get("senior_meeting_required")
+		and doc.get("assigned_senior")
+		and doc.get("meeting_approval_status") != "Pending Approval"
+		and (
+			doc.has_value_changed("senior_meeting_required")
+			or doc.has_value_changed("assigned_senior")
+			or doc.has_value_changed("senior_meeting_date")
+		)
 	):
 		_notify_senior_meeting(doc)
 

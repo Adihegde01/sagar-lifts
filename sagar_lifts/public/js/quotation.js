@@ -281,15 +281,16 @@ frappe.ui.form.on("Quotation", {
 		if (frm.doc.docstatus === 0) {
 			setTimeout(() => frm.remove_custom_button(__("Opportunity"), __("Get Items From")), 0);
 		}
-		const canAssignSenior = [
+		const canApproveMeeting = [
 			"SL Admin",
 			"SL Management",
 			"SL Sales Admin",
 			"SL Sales Supervisor",
 			"System Manager",
 		].some((r) => frappe.user.has_role(r));
-		frm.set_df_property("assigned_senior", "read_only", canAssignSenior ? 0 : 1);
-		frm.set_df_property("senior_meeting_required", "read_only", canAssignSenior ? 0 : 1);
+		const canEditMeeting = canApproveMeeting || frappe.user.has_role("SL Caller");
+		frm.set_df_property("assigned_senior", "read_only", canEditMeeting ? 0 : 1);
+		frm.set_df_property("senior_meeting_required", "read_only", canEditMeeting ? 0 : 1);
 
 		if (frm.is_new()) {
 			if (frm.doc.valid_till) {
@@ -454,7 +455,7 @@ frappe.ui.form.on("Quotation", {
 				d.show();
 			}, __("Follow Up"));
 
-			if (canAssignSenior) {
+			if (canApproveMeeting) {
 				frm.add_custom_button(__("Approve Meeting"), () => {
 					const d = new frappe.ui.Dialog({
 						title: __("Approve Meeting & Assign Senior"),
