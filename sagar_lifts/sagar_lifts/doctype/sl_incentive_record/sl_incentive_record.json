@@ -78,8 +78,7 @@
   {
    "fieldname": "order_confirmation_date",
    "label": "Order Confirmation Date",
-   "fieldtype": "Date",
-   "reqd": 1
+   "fieldtype": "Date"
   },
   {
    "fieldname": "cb_order_reference",
@@ -364,7 +363,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-12 00:52:00.000000",
+ "modified": "2026-12-14 22:13:00.000000",
  "modified_by": "Administrator",
  "module": "sagar-lifts",
  "name": "SL Incentive Record",
