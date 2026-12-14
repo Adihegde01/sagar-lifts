@@ -57,27 +57,11 @@ CUSTOM_FIELDS = {
 			"insert_after": "change_caller_btn",
 		},
 		{
-			"fieldname": "assigned_senior",
-			"label": "Assigned Senior",
-			"fieldtype": "Link",
-			"options": "User",
-			"insert_after": "sl_lead_tracking_col",
-		},
-		{
-			"fieldname": "meeting_approval_status",
-			"label": "Meeting Approval Status",
-			"fieldtype": "Select",
-			"options": "\nPending Approval\nApproved\nRejected",
-			"read_only": 1,
-			"depends_on": "eval:doc.meeting_scheduled || doc.senior_meeting_required || doc.assigned_senior",
-			"insert_after": "assigned_senior",
-		},
-		{
 			"fieldname": "lead_quality",
 			"label": "Lead Quality",
 			"fieldtype": "Select",
 			"options": "\nA Hot\nB Good\nC Average\nD Weak",
-			"insert_after": "meeting_approval_status",
+			"insert_after": "sl_lead_tracking_col",
 		},
 		# --- Developer and Site (mirrors SL Quotation Request) ---------------
 		{
@@ -269,11 +253,28 @@ CUSTOM_FIELDS = {
 			"insert_after": "second_meeting_required",
 		},
 		{
+			"fieldname": "meeting_approval_status",
+			"label": "Meeting Approval Status",
+			"fieldtype": "Select",
+			"options": "\nPending Approval\nApproved\nRejected",
+			"read_only": 1,
+			"depends_on": "eval:doc.meeting_scheduled || doc.senior_meeting_required || doc.assigned_senior",
+			"insert_after": "senior_meeting_required",
+		},
+		{
+			"fieldname": "assigned_senior",
+			"label": "Assigned Senior",
+			"fieldtype": "Link",
+			"options": "User",
+			"depends_on": "senior_meeting_required",
+			"insert_after": "meeting_approval_status",
+		},
+		{
 			"fieldname": "senior_meeting_date",
 			"label": "Senior Meeting Date",
 			"fieldtype": "Date",
 			"depends_on": "senior_meeting_required",
-			"insert_after": "senior_meeting_required",
+			"insert_after": "assigned_senior",
 		},
 		{
 			"fieldname": "senior_meeting_notes",
