@@ -672,13 +672,22 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 
 def lead_log_call_comment(doc, method=None):
 	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
-	if doc.has_value_changed("assigned_senior") and doc.get("assigned_senior") and not doc.flags.get("sl_approving_meeting"):
-		doc.db_set({"meeting_approval_status": "Pending Approval", "meeting_scheduled": 0}, update_modified=False)
+	if (
+		doc.get("assigned_senior")
+		and (doc.has_value_changed("assigned_senior") or doc.has_value_changed("senior_meeting_required"))
+		and not doc.flags.get("sl_approving_meeting")
+	):
+		doc.db_set(
+			{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval", "meeting_scheduled": 0},
+			update_modified=False,
+		)
+		doc.senior_meeting_required = 1
 		doc.meeting_approval_status = "Pending Approval"
 		doc.meeting_scheduled = 0
 		user_name = frappe.utils.get_fullname(frappe.session.user)
 		senior_name = frappe.utils.get_fullname(doc.assigned_senior)
-		date_txt = f" for {frappe.utils.formatdate(doc.meeting_date)}" if doc.get("meeting_date") else ""
+		m_date = doc.get("senior_meeting_date") or doc.get("meeting_date")
+		date_txt = f" for {frappe.utils.formatdate(m_date)}" if m_date else ""
 		frappe.flags.sl_skip_comment_notify = True
 		try:
 			doc.add_comment(

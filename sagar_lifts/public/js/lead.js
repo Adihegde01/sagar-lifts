@@ -83,7 +83,7 @@ frappe.ui.form.on("Lead", {
 							label: __("Meeting Date"),
 							fieldtype: "Date",
 							reqd: 1,
-							default: frm.doc.meeting_date || frappe.datetime.get_today(),
+							default: frm.doc.senior_meeting_date || frm.doc.meeting_date || frappe.datetime.get_today(),
 						},
 						{
 							fieldname: "notes",

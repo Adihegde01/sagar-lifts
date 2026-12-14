@@ -63,7 +63,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Select",
 			"options": "\nPending Approval\nApproved\nRejected",
 			"read_only": 1,
-			"depends_on": "eval:doc.meeting_scheduled || doc.assigned_senior",
+			"depends_on": "eval:doc.meeting_scheduled || doc.senior_meeting_required || doc.assigned_senior",
 			"insert_after": "assigned_senior",
 		},
 		{
@@ -256,12 +256,32 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Check",
 			"insert_after": "meeting_outcome",
 		},
+		{
+			"fieldname": "senior_meeting_required",
+			"label": "Senior Meeting Required",
+			"fieldtype": "Check",
+			"insert_after": "second_meeting_required",
+		},
+		{
+			"fieldname": "senior_meeting_date",
+			"label": "Senior Meeting Date",
+			"fieldtype": "Date",
+			"depends_on": "senior_meeting_required",
+			"insert_after": "senior_meeting_required",
+		},
+		{
+			"fieldname": "senior_meeting_notes",
+			"label": "Senior Meeting Notes",
+			"fieldtype": "Small Text",
+			"depends_on": "senior_meeting_required",
+			"insert_after": "senior_meeting_date",
+		},
 		# --- Admin Processing ---------------------------------------------------
 		{
 			"fieldname": "sl_lead_admin_section",
 			"label": "Admin Processing",
 			"fieldtype": "Section Break",
-			"insert_after": "second_meeting_required",
+			"insert_after": "senior_meeting_notes",
 		},
 		{
 			"fieldname": "admin_to_attend_closure",
