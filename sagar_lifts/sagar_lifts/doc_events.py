@@ -1588,6 +1588,7 @@ def comment_notify_followup(doc, method=None):
 
 
 from frappe.email.doctype.notification.notification import Notification
+from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 
 
 class SLNotification(Notification):
@@ -1612,3 +1613,13 @@ class SLNotification(Notification):
 				self.send_sms(doc, context)
 		except Exception:
 			self.log_error("Failed to send Notification")
+
+
+class SLSalesOrder(SalesOrder):
+	"""Avoid ERPNext's empty `NOT IN ()` SQL error when submitting a Sales Order with no items."""
+
+	def delete_removed_delivery_schedule_items(self):
+		if not self.get("items"):
+			frappe.db.delete("Delivery Schedule Item", {"sales_order": self.name})
+			return
+		super().delete_removed_delivery_schedule_items()

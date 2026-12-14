@@ -366,6 +366,7 @@ scheduler_events = {
 # }
 override_doctype_class = {
 	"Notification": "sagar_lifts.sagar_lifts.doc_events.SLNotification",
+	"Sales Order": "sagar_lifts.sagar_lifts.doc_events.SLSalesOrder",
 }
 
 # Overriding Methods
