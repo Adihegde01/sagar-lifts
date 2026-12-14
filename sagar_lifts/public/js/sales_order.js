@@ -262,6 +262,17 @@ function recalc_contract_totals(frm) {
 	}
 }
 
+function recalc_milestones(frm) {
+	const base = flt(frm.doc.contract_value) || flt(frm.doc.contract_total_with_tax);
+	let total_pct = 0;
+	for (let i = 1; i <= 5; i++) {
+		const pct = flt(frm.doc[`milestone_${i}_percent`]);
+		frm.set_value(`milestone_${i}_amount`, flt((base * pct) / 100, 2));
+		total_pct += pct;
+	}
+	frm.set_value("milestone_percent_total", flt(total_pct, 2));
+}
+
 frappe.ui.form.on("Sales Order", {
 	onload(frm) {
 		// show the Job Number this order will get as soon as the form opens
@@ -281,7 +292,13 @@ frappe.ui.form.on("Sales Order", {
 	},
 	contract_value(frm) {
 		recalc_contract_totals(frm);
+		recalc_milestones(frm);
 	},
+	milestone_1_percent(frm) { recalc_milestones(frm); },
+	milestone_2_percent(frm) { recalc_milestones(frm); },
+	milestone_3_percent(frm) { recalc_milestones(frm); },
+	milestone_4_percent(frm) { recalc_milestones(frm); },
+	milestone_5_percent(frm) { recalc_milestones(frm); },
 	refresh(frm) {
 		const hideGetItemsFrom = () => {
 			frm.remove_custom_button(__("Quotation"), __("Get Items From"));

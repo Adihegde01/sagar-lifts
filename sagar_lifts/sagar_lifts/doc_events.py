@@ -148,7 +148,7 @@ def sales_order_validate_milestone_total(doc, method=None):
 	# contract value to bill against.
 	from sagar_lifts.sagar_lifts.setup.sales_order import MILESTONE_COUNT
 
-	base_total = flt(doc.get("contract_total_with_tax") or doc.get("contract_value") or doc.get("grand_total"))
+	base_total = flt(doc.get("contract_value") or doc.get("contract_total_with_tax") or doc.get("grand_total"))
 	total = 0
 	for i in range(1, MILESTONE_COUNT + 1):
 		percent = flt(doc.get(f"milestone_{i}_percent"))
