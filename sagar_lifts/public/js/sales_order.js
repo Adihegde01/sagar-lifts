@@ -215,6 +215,18 @@ function render_incentive_tab(frm) {
 		});
 }
 
+function update_rate_gst(frm, rateField, gstField, totalField) {
+	const rate = flt(frm.doc[rateField]);
+	if (rate > 0) {
+		const gst = flt((rate * 18) / 100, 2);
+		frm.set_value(gstField, gst);
+		frm.set_value(totalField, flt(rate + gst, 2));
+	} else {
+		frm.set_value(gstField, 0);
+		frm.set_value(totalField, 0);
+	}
+}
+
 frappe.ui.form.on("Sales Order", {
 	onload(frm) {
 		// show the Job Number this order will get as soon as the form opens
@@ -223,6 +235,12 @@ frappe.ui.form.on("Sales Order", {
 				.call("sagar_lifts.sagar_lifts.doc_events.next_job_number", { naming_series: frm.doc.naming_series })
 				.then(({ message }) => message && !frm.doc.job_number && frm.set_value("job_number", message));
 		}
+	},
+	jumping_rate(frm) {
+		update_rate_gst(frm, "jumping_rate", "jumping_rate_gst_amount", "jumping_rate_with_gst");
+	},
+	monthly_amc_rate(frm) {
+		update_rate_gst(frm, "monthly_amc_rate", "monthly_amc_gst_amount", "monthly_amc_with_gst");
 	},
 	contract_value(frm) {
 		const cv = flt(frm.doc.contract_value);

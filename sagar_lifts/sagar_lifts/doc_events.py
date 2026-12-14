@@ -70,7 +70,22 @@ def next_job_number(naming_series: str) -> str:
 	return parse_naming_series(NamingSeries(naming_series).series, number_generator=peek)
 
 
+def _set_rate_gst(doc, rate_field, gst_field, total_field, tax_rate):
+	rate = flt(doc.get(rate_field))
+	if rate > 0:
+		gst = flt(rate * tax_rate / 100.0, 2)
+		doc.set(gst_field, gst)
+		doc.set(total_field, flt(rate + gst, 2))
+	else:
+		doc.set(gst_field, 0)
+		doc.set(total_field, 0)
+
+
 def sales_order_validate_contract_value(doc, method=None):
+	tax_rate = sum(flt(t.rate) for t in (doc.get("taxes") or []) if flt(t.rate)) or 18.0
+	_set_rate_gst(doc, "jumping_rate", "jumping_rate_gst_amount", "jumping_rate_with_gst", tax_rate)
+	_set_rate_gst(doc, "monthly_amc_rate", "monthly_amc_gst_amount", "monthly_amc_with_gst", tax_rate)
+
 	if not flt(doc.get("contract_value")) and flt(doc.get("grand_total")):
 		doc.contract_value = doc.grand_total
 	if not flt(doc.get("contract_value")):
@@ -79,7 +94,6 @@ def sales_order_validate_contract_value(doc, method=None):
 		doc.contract_value_in_words = ""
 		return
 
-	tax_rate = sum(flt(t.rate) for t in (doc.get("taxes") or []) if flt(t.rate)) or 18.0
 	doc.contract_gst_amount = flt(flt(doc.contract_value) * tax_rate / 100.0, 2)
 	doc.contract_total_with_tax = flt(flt(doc.contract_value) + flt(doc.contract_gst_amount), 2)
 	if not doc.get("items"):

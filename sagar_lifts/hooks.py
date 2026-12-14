@@ -250,6 +250,7 @@ doc_events = {
 		# never actually fill in during real use. Confirmed live — see commit.
 		"before_update_after_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_job_number",
+			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_contract_value",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_amc_start_date",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_dispatch_cleared",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_stamp_deployment_status",
