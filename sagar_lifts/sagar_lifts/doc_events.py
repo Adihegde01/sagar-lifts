@@ -701,56 +701,33 @@ def lead_log_call_comment(doc, method=None):
 		senior_name = frappe.utils.get_fullname(doc.assigned_senior)
 		m_date = doc.get("senior_meeting_date") or doc.get("meeting_date")
 		date_txt = f" for {frappe.utils.formatdate(m_date)}" if m_date else ""
-		if _is_meeting_approver():
-			updates = {
-				"senior_meeting_required": 1,
-				"meeting_approval_status": "Approved",
-				"meeting_scheduled": 1,
-			}
-			if m_date and not doc.get("meeting_date"):
-				updates["meeting_date"] = m_date
-				doc.meeting_date = m_date
-			doc.db_set(updates, update_modified=False)
-			doc.senior_meeting_required = 1
-			doc.meeting_approval_status = "Approved"
-			doc.meeting_scheduled = 1
-			frappe.flags.sl_skip_comment_notify = True
-			try:
-				doc.add_comment(
-					"Comment",
-					f"<b>Senior Meeting Assigned</b>{date_txt} (Senior: {frappe.utils.escape_html(senior_name)}) "
-					f"by {frappe.utils.escape_html(user_name)}",
-				)
-			finally:
-				frappe.flags.sl_skip_comment_notify = False
-			_notify_lead_meeting(doc)
-		else:
-			doc.db_set(
-				{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval", "meeting_scheduled": 0},
-				update_modified=False,
+		doc.db_set(
+			{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval", "meeting_scheduled": 0},
+			update_modified=False,
+		)
+		doc.senior_meeting_required = 1
+		doc.meeting_approval_status = "Pending Approval"
+		doc.meeting_scheduled = 0
+		frappe.flags.sl_skip_comment_notify = True
+		try:
+			doc.add_comment(
+				"Comment",
+				f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
+				f"by {frappe.utils.escape_html(user_name)}",
 			)
-			doc.senior_meeting_required = 1
-			doc.meeting_approval_status = "Pending Approval"
-			doc.meeting_scheduled = 0
-			frappe.flags.sl_skip_comment_notify = True
-			try:
-				doc.add_comment(
-					"Comment",
-					f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
-					f"by {frappe.utils.escape_html(user_name)}",
-				)
-			finally:
-				frappe.flags.sl_skip_comment_notify = False
-			label = doc.get("lead_name") or doc.get("developer_name") or doc.name
-			_send_system_and_email_notification(
-				_meeting_approvers(),
-				f"Meeting Approval Requested: Lead {label}",
-				f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Lead "
-				f"<b>{frappe.utils.escape_html(label)}</b> ({doc.name}) with Senior "
-				f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>",
-				"Lead",
-				doc.name,
-			)
+		finally:
+			frappe.flags.sl_skip_comment_notify = False
+		label = doc.get("lead_name") or doc.get("developer_name") or doc.name
+		recipients = list(set(_meeting_approvers() + [doc.assigned_senior]))
+		_send_system_and_email_notification(
+			recipients,
+			f"Meeting Approval Requested: Lead {label}",
+			f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Lead "
+			f"<b>{frappe.utils.escape_html(label)}</b> ({doc.name}) with Senior "
+			f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>",
+			"Lead",
+			doc.name,
+		)
 	elif doc.get("meeting_scheduled") and doc.get("assigned_senior") and doc.get("meeting_approval_status") == "Approved" and (
 		doc.has_value_changed("assigned_senior")
 		or doc.has_value_changed("meeting_scheduled")
@@ -902,49 +879,32 @@ def quotation_sync_caller_assignment(doc, method=None):
 		senior_name = frappe.utils.get_fullname(doc.assigned_senior)
 		date_txt = f" for {frappe.utils.formatdate(doc.senior_meeting_date)}" if doc.get("senior_meeting_date") else ""
 		extra = f"<br>{frappe.utils.escape_html(doc.senior_meeting_notes.strip())}" if (doc.get("senior_meeting_notes") or "").strip() else ""
-		if _is_meeting_approver():
-			doc.db_set(
-				{"senior_meeting_required": 1, "meeting_approval_status": "Approved"},
-				update_modified=False,
+		doc.db_set(
+			{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval"},
+			update_modified=False,
+		)
+		doc.senior_meeting_required = 1
+		doc.meeting_approval_status = "Pending Approval"
+		frappe.flags.sl_skip_comment_notify = True
+		try:
+			doc.add_comment(
+				"Comment",
+				f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
+				f"by {frappe.utils.escape_html(user_name)}{extra}",
 			)
-			doc.senior_meeting_required = 1
-			doc.meeting_approval_status = "Approved"
-			frappe.flags.sl_skip_comment_notify = True
-			try:
-				doc.add_comment(
-					"Comment",
-					f"<b>Senior Meeting Assigned</b>{date_txt} (Senior: {frappe.utils.escape_html(senior_name)}) "
-					f"by {frappe.utils.escape_html(user_name)}{extra}",
-				)
-			finally:
-				frappe.flags.sl_skip_comment_notify = False
-			_notify_senior_meeting(doc)
-		else:
-			doc.db_set(
-				{"senior_meeting_required": 1, "meeting_approval_status": "Pending Approval"},
-				update_modified=False,
-			)
-			doc.senior_meeting_required = 1
-			doc.meeting_approval_status = "Pending Approval"
-			frappe.flags.sl_skip_comment_notify = True
-			try:
-				doc.add_comment(
-					"Comment",
-					f"<b>Meeting Requested</b>{date_txt} (Suggested Senior: {frappe.utils.escape_html(senior_name)}) "
-					f"by {frappe.utils.escape_html(user_name)}{extra}",
-				)
-			finally:
-				frappe.flags.sl_skip_comment_notify = False
-			label = doc.customer_name or doc.party_name or doc.name
-			_send_system_and_email_notification(
-				_meeting_approvers(),
-				f"Meeting Approval Requested: Quotation {label}",
-				f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Quotation "
-				f"<b>{frappe.utils.escape_html(doc.name)}</b> ({frappe.utils.escape_html(label)}) with Senior "
-				f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>{extra}",
-				"Quotation",
-				doc.name,
-			)
+		finally:
+			frappe.flags.sl_skip_comment_notify = False
+		label = doc.customer_name or doc.party_name or doc.name
+		recipients = list(set(_meeting_approvers() + [doc.assigned_senior]))
+		_send_system_and_email_notification(
+			recipients,
+			f"Meeting Approval Requested: Quotation {label}",
+			f"<p><b>{frappe.utils.escape_html(user_name)}</b> requested a meeting on Quotation "
+			f"<b>{frappe.utils.escape_html(doc.name)}</b> ({frappe.utils.escape_html(label)}) with Senior "
+			f"<b>{frappe.utils.escape_html(senior_name)}</b>{date_txt}.</p>{extra}",
+			"Quotation",
+			doc.name,
+		)
 	elif (
 		doc.get("senior_meeting_required")
 		and doc.get("assigned_senior")
