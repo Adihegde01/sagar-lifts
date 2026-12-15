@@ -3,7 +3,9 @@
 // (Sales Admin and the Senior team do). Hide those for a caller and give them
 // the one action that is theirs: a Quotation Request.
 const SL_LEAD_CALLER_HIDE = ["Customer", "Opportunity", "Quotation", "Prospect"];
-const SL_LEAD_PRIVILEGED = ["SL Admin", "SL Management", "SL Sales Admin", "SL Sales Senior", "SL Sales Supervisor", "System Manager"];
+const SL_LEAD_SUPERVISOR_HIDE = ["Customer", "Opportunity", "Prospect"];
+const SL_LEAD_ADMIN_ROLES = ["SL Admin", "SL Management", "SL Sales Admin", "System Manager"];
+const SL_LEAD_PRIVILEGED = [...SL_LEAD_ADMIN_ROLES, "SL Sales Senior", "SL Sales Supervisor"];
 
 frappe.ui.form.on("Lead", {
 	setup(frm) {
@@ -160,11 +162,16 @@ frappe.ui.form.on("Lead", {
 
 		const isCallerOnly =
 			frappe.user.has_role("SL Caller") && !SL_LEAD_PRIVILEGED.some((r) => frappe.user.has_role(r));
+		const isSupervisorOrSeniorOnly =
+			(frappe.user.has_role("SL Sales Supervisor") || frappe.user.has_role("SL Sales Senior")) &&
+			!SL_LEAD_ADMIN_ROLES.some((r) => frappe.user.has_role(r));
 		setTimeout(() => {
 			frm.remove_custom_button(__("Add to Prospect"), __("Action"));
 			if (isCallerOnly) {
 				// Frappe's own Lead script adds these on refresh too — remove after it has run.
 				SL_LEAD_CALLER_HIDE.forEach((b) => frm.remove_custom_button(__(b), __("Create")));
+			} else if (isSupervisorOrSeniorOnly) {
+				SL_LEAD_SUPERVISOR_HIDE.forEach((b) => frm.remove_custom_button(__(b), __("Create")));
 			}
 			const placeCommentBox = () => {
 				const $commentBox = frm.footer?.wrapper?.find(".comment-box");
