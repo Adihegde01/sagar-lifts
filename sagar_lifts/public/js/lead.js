@@ -7,6 +7,8 @@ const SL_LEAD_PRIVILEGED = ["SL Admin", "SL Management", "SL Sales Admin", "SL S
 
 frappe.ui.form.on("Lead", {
 	setup(frm) {
+		frm.set_df_property("first_name", "reqd", 0);
+		frm.set_df_property("company_name", "reqd", 0);
 		frm.set_query("assigned_caller", () => ({
 			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
 			filters: { role: "SL Caller" },
@@ -17,6 +19,8 @@ frappe.ui.form.on("Lead", {
 		}));
 	},
 	refresh(frm) {
+		frm.set_df_property("first_name", "reqd", 0);
+		frm.set_df_property("company_name", "reqd", 0);
 		if (frm.is_new()) return;
 
 		if (frm.perm?.[0]?.write) {
