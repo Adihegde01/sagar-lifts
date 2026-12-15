@@ -1447,6 +1447,19 @@ def setup_sales_module_crm_fields():
 		is_system_generated=True,
 	)
 
+	for field in ("first_name", "company_name"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Lead",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "mandatory_depends_on",
+				"value": "",
+				"property_type": "Data",
+			},
+			is_system_generated=True,
+		)
+
 	for field in ("items", "currency", "selling_price_list"):
 		frappe.make_property_setter(
 			{

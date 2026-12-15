@@ -670,6 +670,17 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 				doc.previous_interactions_summary = ld.caller_remarks
 
 
+def lead_before_validate(doc, method=None):
+	"""Allow saving Lead without first_name or company_name by falling back to SL Lead fields."""
+	if not doc.get("lead_name") and not doc.get("first_name") and not doc.get("company_name") and not doc.get("email_id"):
+		doc.lead_name = (
+			doc.get("customer_name")
+			or doc.get("developer_name")
+			or doc.get("site_name")
+			or "Lead"
+		)
+
+
 def lead_log_call_comment(doc, method=None):
 	"""Append a Comment to the Lead timeline when caller_remarks or assigned_caller changes."""
 	if (

@@ -213,6 +213,7 @@ doc_events = {
 		"after_insert": "sagar_lifts.sagar_lifts.sales_handoff.customer_link_lead_address",
 	},
 	"Lead": {
+		"before_validate": "sagar_lifts.sagar_lifts.doc_events.lead_before_validate",
 		"on_update": "sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
 	},
 	"Comment": {
