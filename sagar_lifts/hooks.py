@@ -366,6 +366,7 @@ scheduler_events = {
 # 	"Task": "sagar_lifts.custom.task.CustomTaskMixin"
 # }
 override_doctype_class = {
+	"Lead": "sagar_lifts.sagar_lifts.doc_events.SLLead",
 	"Notification": "sagar_lifts.sagar_lifts.doc_events.SLNotification",
 	"Sales Order": "sagar_lifts.sagar_lifts.doc_events.SLSalesOrder",
 }

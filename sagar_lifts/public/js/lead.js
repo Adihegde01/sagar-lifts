@@ -18,6 +18,11 @@ frappe.ui.form.on("Lead", {
 			filters: { roles: ["SL Sales Senior", "SL Admin", "SL Sales Admin"] },
 		}));
 	},
+	validate(frm) {
+		if (!frm.doc.lead_name && !frm.doc.first_name && !frm.doc.company_name && !frm.doc.email_id) {
+			frm.set_value("lead_name", frm.doc.customer_name || frm.doc.developer_name || frm.doc.site_name || "Lead");
+		}
+	},
 	refresh(frm) {
 		frm.set_df_property("first_name", "reqd", 0);
 		frm.set_df_property("company_name", "reqd", 0);

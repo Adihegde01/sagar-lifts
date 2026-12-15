@@ -670,6 +670,15 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 				doc.previous_interactions_summary = ld.caller_remarks
 
 
+from erpnext.crm.doctype.lead.lead import Lead as ERPNextLead
+
+
+class SLLead(ERPNextLead):
+	def before_insert(self):
+		lead_before_validate(self)
+		return super().before_insert()
+
+
 def lead_before_validate(doc, method=None):
 	"""Allow saving Lead without first_name or company_name by falling back to SL Lead fields."""
 	if not doc.get("lead_name") and not doc.get("first_name") and not doc.get("company_name") and not doc.get("email_id"):
