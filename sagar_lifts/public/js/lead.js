@@ -13,7 +13,7 @@ frappe.ui.form.on("Lead", {
 		}));
 		frm.set_query("assigned_senior", () => ({
 			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
-			filters: { role: "SL Sales Senior" },
+			filters: { roles: ["SL Sales Senior", "SL Admin", "SL Sales Admin"] },
 		}));
 	},
 	refresh(frm) {
