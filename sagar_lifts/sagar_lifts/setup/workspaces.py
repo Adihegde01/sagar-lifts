@@ -209,9 +209,7 @@ DESK = {
 	"Sagar Lifts - Sales Supervisor": (
 		"SL Sales Supervisor",
 		"clipboard-check",
-		[
-			"SL All Active Leads by Caller",
-		],
+		[],
 	),
 	"Sagar Lifts - Sales Senior": ("SL Sales Senior", "handshake", []),
 	"Sagar Lifts - Sales Admin": (
@@ -219,7 +217,6 @@ DESK = {
 		"briefcase",
 		[
 			"SL Call Log",
-			"SL All Active Leads by Caller",
 			"SL Scouter Performance - Leads Generated",
 		],
 	),

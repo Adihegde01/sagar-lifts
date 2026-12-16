@@ -15,18 +15,6 @@ import frappe
 
 REPORTS = [
 	{
-		"report_name": "SL All Active Leads by Caller",
-		"ref_doctype": "Lead",
-		"roles": ["SL Admin", "SL Sales Admin", "SL Sales Supervisor"],
-		"query": """
-			select name, lead_name, company_name, assigned_caller, site_city,
-				lead_quality, status, next_follow_up_date
-			from `tabLead`
-			where status not in ('Converted', 'Do Not Contact')
-			order by assigned_caller, next_follow_up_date
-		""",
-	},
-	{
 		"report_name": "SL Scouter Performance - Leads Generated",
 		"ref_doctype": "SL Scout Report",
 		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
