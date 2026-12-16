@@ -67,17 +67,6 @@ REPORTS = [
 			order by converted_count desc
 		""",
 	},
-	{
-		"report_name": "SL Pipeline Value - Open Opportunities",
-		"ref_doctype": "Opportunity",
-		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
-		"query": """
-			select count(*) as open_opportunities,
-				sum(estimated_contract_value) as total_pipeline_value
-			from `tabOpportunity`
-			where status = 'Open'
-		""",
-	},
 ]
 
 
