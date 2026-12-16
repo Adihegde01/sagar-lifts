@@ -227,7 +227,6 @@ DESK = {
 			"SL Leads with No Activity 7+ Days",
 			"SL Scouter Performance - Leads Generated",
 			"SL Caller Performance - Conversions",
-			"SL Monthly Incentives Paid",
 			"SL Pipeline Value - Open Opportunities",
 		],
 	),

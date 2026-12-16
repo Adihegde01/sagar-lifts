@@ -68,20 +68,6 @@ REPORTS = [
 		""",
 	},
 	{
-		"report_name": "SL Monthly Incentives Paid",
-		"ref_doctype": "SL Incentive Record",
-		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
-		"query": """
-			select date_format(payment_date, '%Y-%m') as payment_month,
-				count(*) as incentives_paid,
-				sum(total_shares_allocated) as total_amount_paid
-			from `tabSL Incentive Record`
-			where incentive_paid = 1
-			group by date_format(payment_date, '%Y-%m')
-			order by payment_month desc
-		""",
-	},
-	{
 		"report_name": "SL Pipeline Value - Open Opportunities",
 		"ref_doctype": "Opportunity",
 		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
