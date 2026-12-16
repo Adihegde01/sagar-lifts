@@ -41,19 +41,6 @@ REPORTS = [
 		""",
 	},
 	{
-		"report_name": "SL Opportunity Conversion Rate",
-		"ref_doctype": "Opportunity",
-		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],
-		"query": """
-			select
-				count(*) as total_opportunities,
-				sum(case when status = 'Converted' then 1 else 0 end) as converted_count,
-				round(100.0 * sum(case when status = 'Converted' then 1 else 0 end)
-					/ nullif(count(*), 0), 1) as conversion_rate_percent
-			from `tabOpportunity`
-		""",
-	},
-	{
 		"report_name": "SL Scouter Performance - Leads Generated",
 		"ref_doctype": "SL Scout Report",
 		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],

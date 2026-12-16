@@ -225,7 +225,6 @@ DESK = {
 			"SL Clients Contacted",
 			"SL All Active Leads by Caller",
 			"SL Leads with No Activity 7+ Days",
-			"SL Opportunity Conversion Rate",
 			"SL Scouter Performance - Leads Generated",
 			"SL Caller Performance - Conversions",
 			"SL Monthly Incentives Paid",
