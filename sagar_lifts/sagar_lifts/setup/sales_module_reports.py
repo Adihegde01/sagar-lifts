@@ -39,20 +39,6 @@ REPORTS = [
 			order by leads_generated desc
 		""",
 	},
-	{
-		"report_name": "SL Caller Performance - Conversions",
-		"ref_doctype": "Lead",
-		"roles": ["SL Admin", "SL Sales Admin", "SL Sales Supervisor"],
-		"query": """
-			select assigned_caller,
-				count(*) as total_leads,
-				sum(case when status = 'Converted' then 1 else 0 end) as converted_count
-			from `tabLead`
-			where assigned_caller is not null
-			group by assigned_caller
-			order by converted_count desc
-		""",
-	},
 ]
 
 
