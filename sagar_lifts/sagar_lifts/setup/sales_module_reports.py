@@ -27,20 +27,6 @@ REPORTS = [
 		""",
 	},
 	{
-		"report_name": "SL Leads with No Activity 7+ Days",
-		"ref_doctype": "Lead",
-		"roles": ["SL Admin", "SL Sales Admin", "SL Sales Supervisor"],
-		"query": """
-			select name, lead_name, assigned_caller, last_follow_up_date,
-				datediff(curdate(), last_follow_up_date) as days_since_activity
-			from `tabLead`
-			where last_follow_up_date is not null
-				and last_follow_up_date < date_sub(curdate(), interval 7 day)
-				and status not in ('Converted', 'Do Not Contact')
-			order by last_follow_up_date
-		""",
-	},
-	{
 		"report_name": "SL Scouter Performance - Leads Generated",
 		"ref_doctype": "SL Scout Report",
 		"roles": ["SL Admin", "SL Management", "SL Sales Admin"],

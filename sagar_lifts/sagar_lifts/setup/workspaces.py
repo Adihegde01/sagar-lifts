@@ -211,7 +211,6 @@ DESK = {
 		"clipboard-check",
 		[
 			"SL All Active Leads by Caller",
-			"SL Leads with No Activity 7+ Days",
 			"SL Caller Performance - Conversions",
 		],
 	),
@@ -222,7 +221,6 @@ DESK = {
 		[
 			"SL Call Log",
 			"SL All Active Leads by Caller",
-			"SL Leads with No Activity 7+ Days",
 			"SL Scouter Performance - Leads Generated",
 			"SL Caller Performance - Conversions",
 		],
