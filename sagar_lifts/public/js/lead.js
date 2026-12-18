@@ -15,10 +15,6 @@ frappe.ui.form.on("Lead", {
 			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
 			filters: { role: "SL Caller" },
 		}));
-		frm.set_query("assigned_senior", () => ({
-			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
-			filters: { roles: ["SL Sales Senior", "SL Admin", "SL Sales Admin"] },
-		}));
 	},
 	validate(frm) {
 		if (!frm.doc.lead_name && !frm.doc.first_name && !frm.doc.company_name && !frm.doc.email_id) {

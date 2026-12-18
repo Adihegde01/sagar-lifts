@@ -273,14 +273,14 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "senior_meeting_date",
-			"label": "Senior Meeting Date",
+			"label": "Meeting Date",
 			"fieldtype": "Date",
 			"depends_on": "senior_meeting_required",
 			"insert_after": "assigned_senior",
 		},
 		{
 			"fieldname": "senior_meeting_notes",
-			"label": "Senior Meeting Notes",
+			"label": "Meeting Notes",
 			"fieldtype": "Small Text",
 			"depends_on": "senior_meeting_required",
 			"insert_after": "senior_meeting_date",
@@ -1329,7 +1329,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "senior_meeting_required",
-			"label": "Senior Meeting Required",
+			"label": "Meeting Required",
 			"fieldtype": "Check",
 			"allow_on_submit": 1,
 			"insert_after": "meeting_outcome",
@@ -1346,7 +1346,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "assigned_senior",
-			"label": "Assigned Senior",
+			"label": "Assigned Person",
 			"fieldtype": "Link",
 			"options": "User",
 			"allow_on_submit": 1,
@@ -1355,7 +1355,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "senior_meeting_date",
-			"label": "Senior Meeting Date",
+			"label": "Meeting Date",
 			"fieldtype": "Date",
 			"allow_on_submit": 1,
 			"depends_on": "senior_meeting_required",
@@ -1363,7 +1363,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "senior_meeting_notes",
-			"label": "Senior Meeting Notes",
+			"label": "Meeting Notes",
 			"fieldtype": "Small Text",
 			"allow_on_submit": 1,
 			"depends_on": "senior_meeting_required",
