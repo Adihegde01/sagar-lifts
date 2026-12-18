@@ -164,7 +164,7 @@ WORKSPACES = {
 	"SL Sales Senior": (
 		"Sagar Lifts - Sales Senior",
 		[
-			("Lead", "My Meetings"),
+			("Lead", "Leads"),
 			("SL Quotation Request", "Quotation Requests"),
 			("Quotation", "Quotations"),
 		],
