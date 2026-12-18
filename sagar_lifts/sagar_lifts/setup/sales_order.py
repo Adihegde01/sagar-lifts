@@ -1676,8 +1676,18 @@ def setup_sales_order_customization():
 			is_system_generated=True,
 		)
 
+	frappe.make_property_setter(
+		{
+			"doctype": "Sales Order",
+			"doctype_or_field": "DocField",
+			"fieldname": "sl_lift_order_tab",
+			"property": "hidden",
+			"value": "1",
+			"property_type": "Check",
+		},
+		is_system_generated=True,
+	)
 	for tab in (
-		"sl_lift_order_tab",
 		"sl_milestones_tab",
 		"contact_info",
 		"payment_schedule_section",
@@ -1689,7 +1699,7 @@ def setup_sales_order_customization():
 				"doctype_or_field": "DocField",
 				"fieldname": tab,
 				"property": "hidden",
-				"value": "1",
+				"value": "0",
 				"property_type": "Check",
 			},
 			is_system_generated=True,
@@ -1750,12 +1760,14 @@ def setup_sales_order_customization():
 		+ _slice("sl_site_dev_section", "site_contact_number")
 		+ _slice("sl_commercial_section", "payment_terms_notes")
 		+ _slice("sl_financial_section", "contractor_labour_bills_amount")
+	)
+	milestones_tab = (
+		(["sl_milestones_tab"] if "sl_milestones_tab" in all_fields else [])
 		+ _slice("sl_milestone_1_section", "milestone_percent_total")
-		+ (["sl_incentive_html"] if "sl_incentive_html" in all_fields else [])
 	)
 	ordered_head = []
 	seen = set()
-	for fn in manufacturing_tab + accounts_tab:
+	for fn in manufacturing_tab + accounts_tab + milestones_tab:
 		if fn in all_fields and fn not in seen:
 			ordered_head.append(fn)
 			seen.add(fn)
