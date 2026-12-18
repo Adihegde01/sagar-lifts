@@ -321,6 +321,37 @@ frappe.ui.form.on("Sales Order", {
 			more_info_tab.toggle(false);
 		}
 		render_incentive_tab(frm);
+
+		const isMfgUser = ["SL Manufacturing", "SL Admin", "System Manager"].some((r) => frappe.user.has_role(r));
+		if (!frm.is_new() && isMfgUser && frappe.model.can_create("BOM")) {
+			if (frm.doc.job_bom) {
+				frm.add_custom_button(__("View BOM"), () => {
+					frappe.set_route("Form", "BOM", frm.doc.job_bom);
+				});
+			} else {
+				frm.add_custom_button(__("Create BOM"), () => {
+					frappe.call({
+						method: "sagar_lifts.sagar_lifts.doc_events.create_bom_for_sales_order",
+						args: { sales_order: frm.doc.name },
+						freeze: true,
+						callback({ message }) {
+							if (message) {
+								frm.reload_doc();
+								frappe.set_route("Form", "BOM", message);
+							} else {
+								frappe.new_doc("BOM", {
+									job_id: frm.doc.name,
+									company: frm.doc.company,
+									project: frm.doc.project || "",
+									item: frm.doc.lift_model || "",
+								});
+							}
+						},
+					});
+				});
+			}
+		}
+
 		if (frm.doc.docstatus === 1) {
 			frappe
 				.call("sagar_lifts.sagar_lifts.milestone_billing.milestone_summary", { sales_order: frm.doc.name })

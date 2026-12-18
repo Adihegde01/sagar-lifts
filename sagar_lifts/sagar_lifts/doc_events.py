@@ -359,6 +359,42 @@ def sales_order_create_bom_skeleton(doc, method=None):
 	frappe.db.set_value("Sales Order", doc.name, "job_bom", bom.name)
 
 
+@frappe.whitelist()
+def create_bom_for_sales_order(sales_order):
+	"""Create (or return existing) Draft Job BOM for a Sales Order from SL Manufacturing."""
+	frappe.has_permission("BOM", "create", throw=True)
+	doc = frappe.get_doc("Sales Order", sales_order)
+
+	existing = frappe.db.get_value("BOM", {"job_id": doc.name, "docstatus": ("<", 2)}, "name")
+	if existing:
+		if not doc.job_bom:
+			frappe.db.set_value("Sales Order", doc.name, "job_bom", existing)
+		return existing
+
+	if not doc.lift_model:
+		return None
+
+	template = frappe.db.get_value("BOM", {"item": doc.lift_model, "is_default": 1, "docstatus": 1})
+	if template:
+		bom = frappe.copy_doc(frappe.get_doc("BOM", template))
+		bom.docstatus = 0
+	else:
+		bom = frappe.get_doc({"doctype": "BOM", "item": doc.lift_model, "quantity": 1, "company": doc.company})
+	bom.update({
+		"is_default": 0,
+		"is_active": 1,
+		"job_id": doc.name,
+		"project": doc.project,
+	})
+	if template:
+		bom.insert(ignore_permissions=True)
+	else:
+		bom.flags.ignore_validate = True
+		bom.insert(ignore_permissions=True, ignore_mandatory=True)
+	frappe.db.set_value("Sales Order", doc.name, "job_bom", bom.name)
+	return bom.name
+
+
 def sales_order_set_amc_start_date(doc, method=None):
 	# "Free period starts" at handover: AMC Start Date = Handover Date +
 	# Free Maintenance Months. Only fill when blank, and only once Handover
