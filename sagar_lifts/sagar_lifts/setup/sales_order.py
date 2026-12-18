@@ -1475,6 +1475,18 @@ CUSTOM_FIELDS["Sales Order"] += _milestone_fields() + [
 		"fieldtype": "HTML",
 		"insert_after": "sl_incentive_tab",
 	},
+	{
+		"fieldname": "sl_manufacturing_tab",
+		"label": "Manufacturing",
+		"fieldtype": "Tab Break",
+		"insert_after": "sl_incentive_html",
+	},
+	{
+		"fieldname": "sl_accounts_tab",
+		"label": "Accounts",
+		"fieldtype": "Tab Break",
+		"insert_after": "sl_manufacturing_tab",
+	},
 ]
 
 # tabSales Order sits near MariaDB's 64 KB row limit (every varchar(140) costs
@@ -1666,6 +1678,13 @@ def setup_sales_order_customization():
 	import json
 
 	all_fields = [f.fieldname for f in frappe.get_meta("Sales Order", cached=False).fields]
+
+	def _slice(start_fn, end_fn):
+		if start_fn not in all_fields or end_fn not in all_fields:
+			return []
+		s, e = all_fields.index(start_fn), all_fields.index(end_fn)
+		return all_fields[s : e + 1] if s <= e else []
+
 	front = [
 		"sl_lift_order_tab",
 		"customer_section",
@@ -1691,16 +1710,37 @@ def setup_sales_order_customization():
 		"job_name",
 		"quotation_reference",
 	]
-	front_present = [f for f in front if f in all_fields]
-	lift_start = all_fields.index("sl_lift_details_section") if "sl_lift_details_section" in all_fields else -1
-	lift_end = all_fields.index("service_notes") if "service_notes" in all_fields else -1
-	lift_body = (
-		[f for f in all_fields[lift_start : lift_end + 1] if f not in front_present]
-		if lift_start != -1 and lift_end != -1
-		else []
+	lift_order_tab = (
+		[f for f in front if f in all_fields]
+		+ _slice("sl_site_dev_section", "site_contact_number")
+		+ _slice("sl_status_section", "status_updated_by")
+		+ _slice("sl_notes_section", "service_notes")
 	)
-	ordered_head = front_present + lift_body
-	rest = [f for f in all_fields if f not in ordered_head]
+	manufacturing_tab = (
+		(["sl_manufacturing_tab"] if "sl_manufacturing_tab" in all_fields else [])
+		+ _slice("sl_lift_details_section", "job_bom")
+		+ _slice("sl_lift_specs_section", "special_specifications")
+		+ _slice("sl_documents_section", "other_document")
+		+ _slice("sl_dispatch_section", "challan_number")
+		+ _slice("sl_install_section", "handover_remarks")
+		+ _slice("sl_handover_checklist_section", "handover_payment_override_approved")
+		+ _slice("sl_jumping_section", "last_jumping_billed")
+		+ _slice("sl_dismantling_section", "dismantling_billing_trigger_created")
+		+ _slice("sl_re_erection_section", "re_erection_reason")
+		+ _slice("sl_amc_section", "pm_visits_this_year")
+	)
+	accounts_tab = (
+		(["sl_accounts_tab"] if "sl_accounts_tab" in all_fields else [])
+		+ _slice("sl_commercial_section", "payment_terms_notes")
+		+ _slice("sl_financial_section", "contractor_labour_bills_amount")
+	)
+	ordered_head = []
+	seen = set()
+	for fn in lift_order_tab + manufacturing_tab + accounts_tab:
+		if fn in all_fields and fn not in seen:
+			ordered_head.append(fn)
+			seen.add(fn)
+	rest = [f for f in all_fields if f not in seen]
 	frappe.make_property_setter(
 		{
 			"doctype": "Sales Order",
