@@ -963,6 +963,9 @@ def quotation_sync_caller_assignment(doc, method=None):
 	):
 		_notify_senior_meeting(doc)
 
+	if method != "on_submit":
+		_notify_quotation_changed(doc)
+
 	if doc.flags.get("skip_quotation_caller_sync"):
 		return
 	caller = doc.get("assigned_caller")
@@ -990,6 +993,126 @@ def quotation_sync_caller_assignment(doc, method=None):
 		f"<b>Follow-up assigned to {frappe.utils.escape_html(caller_name)}</b>"
 		+ (f" (Due: {frappe.utils.formatdate(doc.next_follow_up_date)})" if doc.get("next_follow_up_date") else ""),
 	)
+
+
+def _quotation_involved_users(doc):
+	"""Return all users involved in a Quotation (excluding the current actor and Guest)."""
+	users = set()
+	for field in ("assigned_caller", "assigned_senior", "owner"):
+		if doc.get(field):
+			users.add(doc.get(field))
+	try:
+		users.update(doc.get_assigned_users())
+	except Exception:
+		pass
+
+	lead_name = doc.party_name if doc.get("quotation_to") == "Lead" else None
+	scout_report = None
+
+	qr_name = doc.get("quotation_request")
+	if qr_name and frappe.db.exists("SL Quotation Request", qr_name):
+		qr = frappe.db.get_value(
+			"SL Quotation Request",
+			qr_name,
+			["requested_by", "owner", "lead_reference", "scout_report_reference"],
+			as_dict=True,
+		)
+		if qr:
+			for u in (qr.requested_by, qr.owner):
+				if u:
+					users.add(u)
+			lead_name = lead_name or qr.lead_reference
+			scout_report = qr.scout_report_reference
+
+	if lead_name and frappe.db.exists("Lead", lead_name):
+		ld = frappe.db.get_value(
+			"Lead",
+			lead_name,
+			["assigned_caller", "assigned_senior", "owner", "scout_report_reference"],
+			as_dict=True,
+		)
+		if ld:
+			for u in (ld.assigned_caller, ld.assigned_senior, ld.owner):
+				if u:
+					users.add(u)
+			scout_report = scout_report or ld.scout_report_reference
+
+	if scout_report and frappe.db.exists("SL Scout Report", scout_report):
+		sr = frappe.db.get_value("SL Scout Report", scout_report, ["scouter_name", "owner"], as_dict=True)
+		if sr:
+			for u in (sr.scouter_name, sr.owner):
+				if u:
+					users.add(u)
+
+	users.discard(frappe.session.user)
+	return sorted(u for u in users if u and u != "Guest")
+
+
+_QUOTATION_SKIP_NOTIFY_FIELDS = {
+	"modified",
+	"modified_by",
+	"creation",
+	"owner",
+	"idx",
+	"docstatus",
+	"assigned_senior",
+	"senior_meeting_required",
+	"assigned_caller",
+	"meeting_approval_status",
+	"next_follow_up_date",
+	"follow_up_remarks",
+	"number_of_follow_up_calls_done",
+	"previous_interactions_summary",
+	"last_call_date",
+	"valid_till",
+}
+
+
+def _notify_quotation_changed(doc):
+	"""Send system + email notification to users involved in a Quotation when it is modified."""
+	if (
+		frappe.flags.in_patch
+		or frappe.flags.in_install
+		or doc.flags.get("sl_approving_meeting")
+		or doc.flags.get("sl_skip_quotation_change_notify")
+		or doc.is_new()
+	):
+		return
+	before = doc.get_doc_before_save()
+	if not before:
+		return
+
+	changed_labels = []
+	for df in frappe.get_meta("Quotation").fields:
+		if df.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML", "Fold", "Button"):
+			continue
+		if df.fieldname in _QUOTATION_SKIP_NOTIFY_FIELDS:
+			continue
+		if df.fieldtype in ("Table", "Table MultiSelect"):
+			cur_rows = [(r.get("item_code"), r.get("qty"), r.get("rate"), r.get("description")) for r in (doc.get(df.fieldname) or [])]
+			old_rows = [(r.get("item_code"), r.get("qty"), r.get("rate"), r.get("description")) for r in (before.get(df.fieldname) or [])]
+			if cur_rows != old_rows:
+				changed_labels.append(df.label or df.fieldname)
+		elif (doc.get(df.fieldname) or "") != (before.get(df.fieldname) or ""):
+			changed_labels.append(df.label or df.fieldname)
+
+	if not changed_labels:
+		return
+
+	recipients = _quotation_involved_users(doc)
+	if not recipients:
+		return
+
+	actor = frappe.utils.get_fullname(frappe.session.user)
+	label = doc.get("customer_name") or doc.get("party_name") or doc.name
+	summary = ", ".join(changed_labels[:8]) + (f" (+{len(changed_labels) - 8} more)" if len(changed_labels) > 8 else "")
+	subject = f"Quotation Updated: {label} ({doc.name})"
+	message = (
+		f"<p><b>{frappe.utils.escape_html(actor)}</b> updated Quotation "
+		f"<b>{frappe.utils.escape_html(doc.name)}</b> ({frappe.utils.escape_html(label)}).</p>"
+		f"<p><b>Changed fields:</b> {frappe.utils.escape_html(summary)}</p>"
+	)
+	_send_system_and_email_notification(recipients, subject, message, "Quotation", doc.name)
 
 
 def _notify_senior_meeting(doc):
