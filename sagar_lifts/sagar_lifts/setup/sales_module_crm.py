@@ -224,12 +224,14 @@ CUSTOM_FIELDS = {
 			"fieldname": "meeting_scheduled",
 			"label": "Meeting Scheduled",
 			"fieldtype": "Check",
+			"hidden": 1,
 			"insert_after": "sl_follow_up_col",
 		},
 		{
 			"fieldname": "meeting_date",
 			"label": "Meeting Date",
 			"fieldtype": "Date",
+			"hidden": 1,
 			"depends_on": "meeting_scheduled",
 			"insert_after": "meeting_scheduled",
 		},
@@ -248,7 +250,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "senior_meeting_required",
-			"label": "Senior Meeting Required",
+			"label": "Meeting Required",
 			"fieldtype": "Check",
 			"insert_after": "second_meeting_required",
 		},
@@ -263,7 +265,7 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "assigned_senior",
-			"label": "Assigned Senior",
+			"label": "Assigned Person",
 			"fieldtype": "Link",
 			"options": "User",
 			"depends_on": "senior_meeting_required",
