@@ -385,6 +385,7 @@ CUSTOM_FIELDS = {
 			"fieldname": "site_gst_category",
 			"label": "GST Category",
 			"fieldtype": "Select",
+			"hidden": 1,
 			"options": "Registered Regular\nRegistered Composition\nUnregistered\nSEZ\nOverseas\nDeemed Export\nUIN Holders\nTax Deductor\nTax Collector\nInput Service Distributor",
 			"default": "Unregistered",
 			"insert_after": "gstin",
@@ -1675,6 +1676,25 @@ def setup_sales_order_customization():
 			is_system_generated=True,
 		)
 
+	for tab in (
+		"sl_lift_order_tab",
+		"sl_milestones_tab",
+		"contact_info",
+		"payment_schedule_section",
+		"sl_incentive_tab",
+	):
+		frappe.make_property_setter(
+			{
+				"doctype": "Sales Order",
+				"doctype_or_field": "DocField",
+				"fieldname": tab,
+				"property": "hidden",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
+
 	import json
 
 	all_fields = [f.fieldname for f in frappe.get_meta("Sales Order", cached=False).fields]
@@ -1686,7 +1706,7 @@ def setup_sales_order_customization():
 		return all_fields[s : e + 1] if s <= e else []
 
 	front = [
-		"sl_lift_order_tab",
+		"sl_manufacturing_tab",
 		"customer_section",
 		"column_break0",
 		"company",
@@ -1710,14 +1730,8 @@ def setup_sales_order_customization():
 		"job_name",
 		"quotation_reference",
 	]
-	lift_order_tab = (
-		[f for f in front if f in all_fields]
-		+ _slice("sl_site_dev_section", "site_contact_number")
-		+ _slice("sl_status_section", "status_updated_by")
-		+ _slice("sl_notes_section", "service_notes")
-	)
 	manufacturing_tab = (
-		(["sl_manufacturing_tab"] if "sl_manufacturing_tab" in all_fields else [])
+		[f for f in front if f in all_fields]
 		+ _slice("sl_lift_details_section", "job_bom")
 		+ _slice("sl_lift_specs_section", "special_specifications")
 		+ _slice("sl_documents_section", "other_document")
@@ -1728,15 +1742,20 @@ def setup_sales_order_customization():
 		+ _slice("sl_dismantling_section", "dismantling_billing_trigger_created")
 		+ _slice("sl_re_erection_section", "re_erection_reason")
 		+ _slice("sl_amc_section", "pm_visits_this_year")
+		+ _slice("sl_status_section", "status_updated_by")
+		+ _slice("sl_notes_section", "service_notes")
 	)
 	accounts_tab = (
 		(["sl_accounts_tab"] if "sl_accounts_tab" in all_fields else [])
+		+ _slice("sl_site_dev_section", "site_contact_number")
 		+ _slice("sl_commercial_section", "payment_terms_notes")
 		+ _slice("sl_financial_section", "contractor_labour_bills_amount")
+		+ _slice("sl_milestone_1_section", "milestone_percent_total")
+		+ (["sl_incentive_html"] if "sl_incentive_html" in all_fields else [])
 	)
 	ordered_head = []
 	seen = set()
-	for fn in lift_order_tab + manufacturing_tab + accounts_tab:
+	for fn in manufacturing_tab + accounts_tab:
 		if fn in all_fields and fn not in seen:
 			ordered_head.append(fn)
 			seen.add(fn)
