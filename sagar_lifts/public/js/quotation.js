@@ -249,6 +249,9 @@ frappe.ui.form.on("Quotation", {
 				if (message.lift_type && !frm.doc.lift_type) {
 					frm.set_value("lift_type", message.lift_type);
 				}
+				if (message.site_name && !frm.doc.site_name) {
+					frm.set_value("site_name", message.site_name);
+				}
 				if (message.cl_capacity) frm.set_value("cl_capacity", message.cl_capacity);
 				if (message.cl_travel) frm.set_value("cl_travel", message.cl_travel);
 			});

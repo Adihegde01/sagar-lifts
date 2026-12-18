@@ -566,11 +566,19 @@ CUSTOM_FIELDS = {
 			"insert_after": "party_name",
 		},
 		{
+			"fieldname": "site_name",
+			"label": "Site Name",
+			"fieldtype": "Data",
+			"fetch_from": "quotation_request.site_name",
+			"fetch_if_empty": 1,
+			"insert_after": "quotation_request",
+		},
+		{
 			"fieldname": "lift_type",
 			"label": "Lift Type",
 			"fieldtype": "Select",
 			"options": "\nConstruction Lift\nReinstalling of Construction Lift\nFire Evacuation Lift\nHome Lift\nPassenger Lift\nGoods Lift\nCar Lift\nDumb Waiter Lift\nAMC Only",
-			"insert_after": "quotation_request",
+			"insert_after": "site_name",
 		},
 		{
 			"fieldname": "sl_construction_lift_section",

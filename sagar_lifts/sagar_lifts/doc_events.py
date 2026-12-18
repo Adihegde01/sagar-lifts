@@ -656,6 +656,15 @@ def quotation_ensure_taxes_and_caller(doc, method=None):
 		if caller:
 			doc.assigned_caller = caller
 
+	if not doc.get("site_name"):
+		site_name = None
+		if doc.get("quotation_request"):
+			site_name = frappe.db.get_value("SL Quotation Request", doc.quotation_request, "site_name")
+		if not site_name and doc.quotation_to == "Lead" and doc.party_name:
+			site_name = frappe.db.get_value("Lead", doc.party_name, "site_name")
+		if site_name:
+			doc.site_name = site_name
+
 	if doc.quotation_to == "Lead" and doc.party_name:
 		ld = frappe.db.get_value(
 			"Lead",
@@ -1573,7 +1582,7 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 		qr = frappe.db.get_value(
 			"SL Quotation Request",
 			quotation_request,
-			["lift_type_required", "required_capacity", "required_height", "developer_name", "developer_gstin"],
+			["lift_type_required", "required_capacity", "required_height", "developer_name", "developer_gstin", "site_name"],
 			as_dict=True,
 		)
 		if qr:
@@ -1588,6 +1597,8 @@ def get_quotation_request_lift_details(quotation_request=None, lead=None):
 				out["cl_capacity"] = qr.required_capacity
 			if qr.required_height:
 				out["cl_travel"] = f"{qr.required_height:g} Mtrs"
+			if qr.site_name:
+				out["site_name"] = qr.site_name
 			if qr.developer_name:
 				customer = frappe.db.get_value("Customer", {"name": qr.developer_name}) or frappe.db.get_value(
 					"Customer", {"customer_name": qr.developer_name}
