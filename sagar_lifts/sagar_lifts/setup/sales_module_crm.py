@@ -1548,6 +1548,18 @@ def setup_sales_module_crm_fields():
 		"UPDATE `tabQuotation` SET status = 'Open', valid_till = NULL WHERE docstatus = 1 AND status = 'Expired'"
 	)
 
+	frappe.make_property_setter(
+		{
+			"doctype": "Quotation",
+			"doctype_or_field": "DocField",
+			"fieldname": "customer_name",
+			"property": "read_only",
+			"value": "0",
+			"property_type": "Check",
+		},
+		is_system_generated=True,
+	)
+
 	skip_std_submit_edit = {"naming_series", "amended_from"}
 	for field in frappe.get_all(
 		"DocField",
