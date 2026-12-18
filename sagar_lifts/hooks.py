@@ -216,9 +216,6 @@ doc_events = {
 		"before_validate": "sagar_lifts.sagar_lifts.doc_events.lead_before_validate",
 		"on_update": "sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
 	},
-	"Comment": {
-		"after_insert": "sagar_lifts.sagar_lifts.doc_events.comment_notify_followup",
-	},
 	"Quotation": {
 		"validate": "sagar_lifts.sagar_lifts.doc_events.quotation_ensure_taxes_and_caller",
 		"on_update": "sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
