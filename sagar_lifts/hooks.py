@@ -258,7 +258,6 @@ doc_events = {
 		],
 		"on_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_create_project",
-			"sagar_lifts.sagar_lifts.doc_events.sales_order_create_bom_skeleton",
 			"sagar_lifts.sagar_lifts.sales_handoff.sales_order_confirm_opportunity",
 		],
 		"on_cancel": "sagar_lifts.sagar_lifts.sales_handoff.sales_order_unconfirm_opportunity",
