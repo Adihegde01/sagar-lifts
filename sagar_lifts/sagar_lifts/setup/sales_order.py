@@ -1708,12 +1708,13 @@ def setup_sales_order_customization():
 	import json
 
 	all_fields = [f.fieldname for f in frappe.get_meta("Sales Order", cached=False).fields]
+	cf_order = [df["fieldname"] for df in CUSTOM_FIELDS["Sales Order"]]
 
 	def _slice(start_fn, end_fn):
-		if start_fn not in all_fields or end_fn not in all_fields:
+		if start_fn not in cf_order or end_fn not in cf_order:
 			return []
-		s, e = all_fields.index(start_fn), all_fields.index(end_fn)
-		return all_fields[s : e + 1] if s <= e else []
+		s, e = cf_order.index(start_fn), cf_order.index(end_fn)
+		return [fn for fn in cf_order[s : e + 1] if fn in all_fields] if s <= e else []
 
 	front = [
 		"sl_manufacturing_tab",
@@ -1745,39 +1746,42 @@ def setup_sales_order_customization():
 		+ _slice("sl_lift_details_section", "job_bom")
 		+ _slice("sl_lift_specs_section", "special_specifications")
 		+ _slice("sl_documents_section", "other_document")
-		+ _slice("sl_dispatch_section", "challan_number")
-		+ _slice("sl_install_section", "handover_remarks")
+		+ _slice("sl_dispatch_advance_section", "challan_number")
+		+ _slice("sl_installation_handover_section", "handover_remarks")
 		+ _slice("sl_handover_checklist_section", "handover_payment_override_approved")
-		+ _slice("sl_jumping_section", "last_jumping_billed")
-		+ _slice("sl_dismantling_section", "dismantling_billing_trigger_created")
+		+ _slice("sl_jumping_records_section", "last_jumping_billed")
+		+ _slice("sl_dismantling_checklist_section", "dismantling_billing_trigger_created")
 		+ _slice("sl_re_erection_section", "re_erection_reason")
-		+ _slice("sl_amc_section", "pm_visits_this_year")
-		+ _slice("sl_status_section", "status_updated_by")
-		+ _slice("sl_notes_section", "service_notes")
+		+ _slice("sl_amc_details_section", "pm_visits_this_year")
+		+ _slice("sl_deployment_section", "status_updated_by")
+		+ _slice("sl_internal_notes_section", "service_notes")
 	)
 	accounts_tab = (
 		(["sl_accounts_tab"] if "sl_accounts_tab" in all_fields else [])
-		+ _slice("sl_site_dev_section", "site_contact_number")
-		+ _slice("sl_commercial_section", "payment_terms_notes")
-		+ _slice("sl_financial_section", "contractor_labour_bills_amount")
+		+ _slice("sl_site_developer_section", "site_contact_number")
+		+ _slice("sl_commercial_terms_section", "payment_terms_notes")
+		+ _slice("sl_fleet_section", "contractor_labour_bills_amount")
 	)
 	milestones_tab = (
 		(["sl_milestones_tab"] if "sl_milestones_tab" in all_fields else [])
 		+ _slice("sl_milestone_1_section", "milestone_percent_total")
 	)
+	incentive_tab = [f for f in ("sl_incentive_tab", "sl_incentive_html") if f in all_fields]
 	ordered_head = []
 	seen = set()
 	for fn in manufacturing_tab + accounts_tab + milestones_tab:
 		if fn in all_fields and fn not in seen:
 			ordered_head.append(fn)
 			seen.add(fn)
+	for fn in incentive_tab:
+		seen.add(fn)
 	rest = [f for f in all_fields if f not in seen]
 	frappe.make_property_setter(
 		{
 			"doctype": "Sales Order",
 			"doctype_or_field": "DocType",
 			"property": "field_order",
-			"value": json.dumps(ordered_head + rest),
+			"value": json.dumps(ordered_head + rest + incentive_tab),
 			"property_type": "Text",
 		},
 		is_system_generated=True,
