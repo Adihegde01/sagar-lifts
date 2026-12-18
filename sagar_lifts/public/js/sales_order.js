@@ -300,7 +300,13 @@ frappe.ui.form.on("Sales Order", {
 	milestone_4_percent(frm) { recalc_milestones(frm); },
 	milestone_5_percent(frm) { recalc_milestones(frm); },
 	refresh(frm) {
+		const clearDeliveryDateReqd = () => {
+			frm.set_df_property("delivery_date", "reqd", 0);
+			frm.fields_dict.items?.grid?.toggle_reqd("delivery_date", false);
+		};
+		clearDeliveryDateReqd();
 		const hideGetItemsFrom = () => {
+			clearDeliveryDateReqd();
 			frm.remove_custom_button(__("Quotation"), __("Get Items From"));
 			$(frm.page.wrapper)
 				.find(".inner-group-button")

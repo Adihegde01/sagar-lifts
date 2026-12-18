@@ -1650,6 +1650,19 @@ def setup_sales_order_customization():
 			is_system_generated=True,
 		)
 
+	for dt in ("Sales Order", "Sales Order Item"):
+		frappe.make_property_setter(
+			{
+				"doctype": dt,
+				"doctype_or_field": "DocField",
+				"fieldname": "delivery_date",
+				"property": "reqd",
+				"value": "0",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
+
 	import json
 
 	all_fields = [f.fieldname for f in frappe.get_meta("Sales Order", cached=False).fields]
