@@ -169,7 +169,7 @@ WORKSPACES = {
 			("Quotation", "Quotations"),
 		],
 		["Meetings This Week"],
-		["Opportunities by Stage"],
+		[],
 	),
 	"SL Sales Admin": (
 		"Sagar Lifts - Sales Admin",
