@@ -84,7 +84,7 @@ frappe.ui.form.on("Lead", {
 		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
 		frm.set_df_property("assigned_senior", "read_only", canReassign || frappe.user.has_role("SL Caller") ? 0 : 1);
 
-		if (canReassign && frm.doc.assigned_senior && frm.doc.meeting_approval_status === "Pending Approval") {
+		if (frm.doc.assigned_senior === frappe.session.user && frm.doc.meeting_approval_status === "Pending Approval") {
 			frm.add_custom_button(__("Approve Meeting"), () => {
 				const d = new frappe.ui.Dialog({
 					title: __("Approve Meeting"),

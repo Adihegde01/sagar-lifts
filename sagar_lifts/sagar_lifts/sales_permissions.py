@@ -29,9 +29,9 @@ OWN_RECORDS = {
 		"SL Caller": "(`tabLead`.assigned_caller = {user} or `tabLead`.owner = {user})",
 		"SL Scouter": "(`tabLead`.owner = {user} or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
 		" where scouter_name = {user} or owner = {user}))",
-		"SL Sales Senior": "((`tabLead`.assigned_senior = {user} and coalesce(`tabLead`.meeting_approval_status, '') != 'Pending Approval')"
+		"SL Sales Senior": "(`tabLead`.assigned_senior = {user}"
 		" or `tabLead`.owner = {user}"
-		" or `tabLead`.name in (select party_name from `tabQuotation` where quotation_to = 'Lead' and assigned_senior = {user} and coalesce(meeting_approval_status, '') != 'Pending Approval'))",
+		" or `tabLead`.name in (select party_name from `tabQuotation` where quotation_to = 'Lead' and assigned_senior = {user}))",
 	},
 	"SL Scout Report": {
 		"SL Scouter": "(`tabSL Scout Report`.scouter_name = {user} or `tabSL Scout Report`.owner = {user})",
@@ -50,8 +50,8 @@ OWN_RECORDS = {
 		" or `tabQuotation`.quotation_request in (select name from `tabSL Quotation Request` where requested_by = {user} or owner = {user}"
 		" or lead_reference in (select name from `tabLead` where assigned_caller = {user}))"
 		" or `tabQuotation`.name in (select reference_name from `tabToDo` where reference_type = 'Quotation' and allocated_to = {user} and status != 'Cancelled'))",
-		"SL Sales Senior": "((`tabQuotation`.assigned_senior = {user} and coalesce(`tabQuotation`.meeting_approval_status, '') != 'Pending Approval')"
-		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where assigned_senior = {user} and coalesce(meeting_approval_status, '') != 'Pending Approval')))",
+		"SL Sales Senior": "(`tabQuotation`.assigned_senior = {user}"
+		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where assigned_senior = {user})))",
 	},
 	"SL Incentive Record": {
 		role: "{user} in (`tabSL Incentive Record`.scouter_name, `tabSL Incentive Record`.caller_name,"

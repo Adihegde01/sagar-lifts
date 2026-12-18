@@ -1247,26 +1247,27 @@ def request_lead_meeting(lead, meeting_date, senior=None, notes=None):
 
 
 @frappe.whitelist()
-def approve_lead_meeting(lead, meeting_date, senior, notes=None):
-	"""Allow Supervisor or Admin to approve a Lead meeting request and assign Senior."""
-	if not frappe.utils.has_common(
-		frappe.get_roles(),
-		["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
-	):
-		frappe.throw(_("Only Supervisor or Admin can approve meetings."), frappe.PermissionError)
-	if not meeting_date or not senior:
-		frappe.throw(_("Please select both Meeting Date and Assigned Senior."))
-
+def approve_lead_meeting(lead, meeting_date, senior=None, notes=None):
+	"""Allow the Assigned Person to approve a Lead meeting request."""
 	doc = frappe.get_doc("Lead", lead)
+	assigned = doc.get("assigned_senior") or senior
+	if assigned and assigned != frappe.session.user:
+		frappe.throw(
+			_("Only the Assigned Person ({0}) can approve this meeting.").format(frappe.utils.get_fullname(assigned)),
+			frappe.PermissionError,
+		)
+	if not meeting_date or not assigned:
+		frappe.throw(_("Please select both Meeting Date and Assigned Person."))
+
 	doc.flags.sl_approving_meeting = True
 	doc.meeting_scheduled = 1
 	doc.meeting_approval_status = "Approved"
 	doc.meeting_date = meeting_date
-	doc.assigned_senior = senior
+	doc.assigned_senior = assigned
 	doc.save()
 
 	user_name = frappe.utils.get_fullname(frappe.session.user)
-	senior_name = frappe.utils.get_fullname(senior)
+	senior_name = frappe.utils.get_fullname(assigned)
 	extra = f"<br>{frappe.utils.escape_html(notes.strip())}" if (notes or "").strip() else ""
 	frappe.flags.sl_skip_comment_notify = True
 	try:
@@ -1327,28 +1328,29 @@ def request_quotation_meeting(quotation, meeting_date, senior=None, notes=None):
 
 
 @frappe.whitelist()
-def approve_quotation_meeting(quotation, meeting_date, senior, notes=None):
-	"""Allow Supervisor or Admin to approve a Quotation meeting request and assign Senior."""
-	if not frappe.utils.has_common(
-		frappe.get_roles(),
-		["Administrator", "System Manager", "SL Admin", "SL Management", "SL Sales Admin", "SL Sales Supervisor"],
-	):
-		frappe.throw(_("Only Supervisor or Admin can approve meetings."), frappe.PermissionError)
-	if not meeting_date or not senior:
-		frappe.throw(_("Please select both Meeting Date and Assigned Senior."))
-
+def approve_quotation_meeting(quotation, meeting_date, senior=None, notes=None):
+	"""Allow the Assigned Person to approve a Quotation meeting request."""
 	doc = frappe.get_doc("Quotation", quotation)
+	assigned = doc.get("assigned_senior") or senior
+	if assigned and assigned != frappe.session.user:
+		frappe.throw(
+			_("Only the Assigned Person ({0}) can approve this meeting.").format(frappe.utils.get_fullname(assigned)),
+			frappe.PermissionError,
+		)
+	if not meeting_date or not assigned:
+		frappe.throw(_("Please select both Meeting Date and Assigned Person."))
+
 	doc.flags.sl_approving_meeting = True
 	doc.senior_meeting_required = 1
 	doc.meeting_approval_status = "Approved"
 	doc.senior_meeting_date = meeting_date
-	doc.assigned_senior = senior
+	doc.assigned_senior = assigned
 	if (notes or "").strip():
 		doc.senior_meeting_notes = notes.strip()
 	doc.save()
 
 	user_name = frappe.utils.get_fullname(frappe.session.user)
-	senior_name = frappe.utils.get_fullname(senior)
+	senior_name = frappe.utils.get_fullname(assigned)
 	extra = f"<br>{frappe.utils.escape_html(notes.strip())}" if (notes or "").strip() else ""
 	frappe.flags.sl_skip_comment_notify = True
 	try:

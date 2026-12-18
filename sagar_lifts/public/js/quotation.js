@@ -406,9 +406,8 @@ frappe.ui.form.on("Quotation", {
 
 		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write) {
 			if (
-				canApproveMeeting &&
 				frm.doc.senior_meeting_required &&
-				frm.doc.assigned_senior &&
+				frm.doc.assigned_senior === frappe.session.user &&
 				frm.doc.meeting_approval_status === "Pending Approval"
 			) {
 				frm.add_custom_button(__("Approve Meeting"), () => {
