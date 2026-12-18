@@ -348,18 +348,22 @@ def _desk_sidebar(label, workspace, icon, shortcuts, reports):
 		items += [{"type": "Link", "label": r, "link_type": "Report", "link_to": r, "child": 1} for r in reports]
 
 	doctype = "Sidebar" if frappe.db.exists("DocType", "Sidebar") else "Workspace Sidebar"
-	sb = _owned_by_admin(doctype, label)
-	vals = {"title": label, "header_icon": icon, "app": "sagar_lifts", "standard": 0}
-	if doctype == "Sidebar":
-		vals["module"] = workspace
-	sb.update(vals)
-	sb.set("items", items)
-	if sb.is_new():
-		sb.name = label
-		sb.insert(set_name=label)
-	else:
-		sb.save()
-	_set_owner(doctype, label)
+	names = [label]
+	if workspace != label and frappe.db.exists(doctype, workspace):
+		names.append(workspace)
+	for sb_name in names:
+		sb = _owned_by_admin(doctype, sb_name)
+		vals = {"title": sb_name, "header_icon": icon, "app": "sagar_lifts", "standard": 0}
+		if doctype == "Sidebar":
+			vals["module"] = workspace
+		sb.update(vals)
+		sb.set("items", items)
+		if sb.is_new():
+			sb.name = sb_name
+			sb.insert(set_name=sb_name)
+		else:
+			sb.save()
+		_set_owner(doctype, sb_name)
 
 
 def _desk_icon(label, icon, roles, idx):
@@ -418,6 +422,7 @@ def boot_session(bootinfo):
 
 def sync_after_migrate():
 	"""Ensure role permissions, CRM fields, print formats, and the standard Dock stay active after migrate."""
+	from sagar_lifts.sagar_lifts.setup.deployment_workflow import setup_deployment_workflow
 	from sagar_lifts.sagar_lifts.setup.notifications import setup_notifications
 	from sagar_lifts.sagar_lifts.setup.print_formats import setup_print_formats
 	from sagar_lifts.sagar_lifts.setup.role_permissions import setup_role_permissions
@@ -429,6 +434,7 @@ def sync_after_migrate():
 	setup_role_permissions()
 	setup_sales_module_crm_fields()
 	setup_sales_order_customization()
+	setup_deployment_workflow()
 	setup_print_formats()
 	setup_notifications()
 	setup_sales_module_notifications()
