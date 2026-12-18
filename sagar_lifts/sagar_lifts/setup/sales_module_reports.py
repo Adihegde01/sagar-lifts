@@ -30,9 +30,22 @@ REPORTS = [
 ]
 
 
+REMOVED_REPORTS = (
+	"SL Quotations Expiring This Week",
+	"SL Opportunity Conversion Rate",
+	"SL Monthly Incentives Paid",
+	"SL Pipeline Value - Open Opportunities",
+	"SL Clients Contacted",
+	"SL Leads with No Activity 7+ Days",
+	"SL Caller Performance - Conversions",
+	"SL All Active Leads by Caller",
+)
+
+
 def setup_sales_module_reports():
-	if frappe.db.exists("Report", "SL Quotations Expiring This Week"):
-		frappe.delete_doc("Report", "SL Quotations Expiring This Week", ignore_permissions=True, force=True)
+	for report_name in REMOVED_REPORTS:
+		if frappe.db.exists("Report", report_name):
+			frappe.delete_doc("Report", report_name, ignore_permissions=True, force=True)
 
 	for spec in REPORTS:
 		if frappe.db.exists("Report", spec["report_name"]):
