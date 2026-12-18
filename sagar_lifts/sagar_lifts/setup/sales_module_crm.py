@@ -1583,6 +1583,19 @@ def setup_sales_module_crm_fields():
 			is_system_generated=True,
 		)
 
+	frappe.db.sql(
+		"""UPDATE `tabQuotation` q
+		JOIN `tabSL Quotation Request` qr ON qr.name = q.quotation_request
+		SET q.site_name = qr.site_name
+		WHERE ifnull(q.site_name, '') = '' AND ifnull(qr.site_name, '') != ''"""
+	)
+	frappe.db.sql(
+		"""UPDATE `tabQuotation` q
+		JOIN `tabLead` l ON l.name = q.party_name
+		SET q.site_name = l.site_name
+		WHERE q.quotation_to = 'Lead' AND ifnull(q.site_name, '') = '' AND ifnull(l.site_name, '') != ''"""
+	)
+
 	frappe.clear_cache(doctype="Lead")
 	frappe.clear_cache(doctype="Opportunity")
 	frappe.clear_cache(doctype="Quotation")
