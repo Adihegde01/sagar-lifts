@@ -307,6 +307,7 @@ frappe.ui.form.on("Sales Order", {
 		clearDeliveryDateReqd();
 		const hideGetItemsFrom = () => {
 			clearDeliveryDateReqd();
+			frm.remove_custom_button(__("Update Items"));
 			frm.remove_custom_button(__("Quotation"), __("Get Items From"));
 			$(frm.page.wrapper)
 				.find(".inner-group-button")
