@@ -887,7 +887,10 @@ def quotation_validate_admin_edit_after_submit(doc, method=None):
 		or doc.flags.get("sl_approving_meeting")
 	):
 		return
-	if frappe.utils.has_common(frappe.get_roles(), ["SL Admin", "SL Sales Admin", "SL Caller", "System Manager"]):
+	if frappe.utils.has_common(
+		frappe.get_roles(),
+		["SL Admin", "SL Sales Admin", "SL Sales Senior", "SL Sales Supervisor", "SL Caller", "System Manager"],
+	):
 		return
 	before = doc.get_doc_before_save()
 	if not before:
