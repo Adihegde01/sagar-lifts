@@ -906,7 +906,17 @@ def quotation_validate_admin_edit_after_submit(doc, method=None):
 					frappe.PermissionError,
 				)
 			continue
-		if doc.get(df.fieldname) != before.get(df.fieldname):
+		cur_val = doc.get(df.fieldname)
+		old_val = before.get(df.fieldname)
+		if df.fieldtype in ("Date", "Datetime"):
+			changed = str(cur_val or "") != str(old_val or "")
+		elif df.fieldtype in ("Check", "Int"):
+			changed = cint(cur_val) != cint(old_val)
+		elif df.fieldtype in ("Float", "Currency", "Percent"):
+			changed = flt(cur_val) != flt(old_val)
+		else:
+			changed = (cur_val or "") != (old_val or "")
+		if changed:
 			frappe.throw(
 				_("Only SL Admin can modify {0} after Quotation submission.").format(df.label or df.fieldname),
 				frappe.PermissionError,
