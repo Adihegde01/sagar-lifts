@@ -433,15 +433,21 @@ def sync_after_migrate():
 	from sagar_lifts.sagar_lifts.setup.sales_module_reports import setup_sales_module_reports
 	from sagar_lifts.sagar_lifts.setup.sales_order import setup_sales_order_customization
 
-	setup_role_permissions()
-	setup_sales_module_crm_fields()
-	setup_sales_order_customization()
-	setup_deployment_workflow()
-	setup_print_formats()
-	setup_notifications()
-	setup_sales_module_notifications()
-	setup_sales_module_reports()
-	setup_workspaces()
+	for step in (
+		setup_role_permissions,
+		setup_sales_module_crm_fields,
+		setup_sales_order_customization,
+		setup_deployment_workflow,
+		setup_print_formats,
+		setup_notifications,
+		setup_sales_module_notifications,
+		setup_sales_module_reports,
+		setup_workspaces,
+	):
+		try:
+			step()
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), f"sync_after_migrate failed in {step.__name__}")
 
 	# Ensure every enabled Notification also creates an in-app System Notification.
 	frappe.db.sql(
