@@ -1742,11 +1742,12 @@ def setup_sales_order_customization():
 		"quotation_reference",
 	]
 	manufacturing_tab = (
-		[f for f in front if f in all_fields]
+		(["sl_manufacturing_tab"] if "sl_manufacturing_tab" in all_fields else [])
+		+ _slice("sl_site_developer_section", "site_contact_number")
+		+ [f for f in front if f in all_fields and f != "sl_manufacturing_tab"]
 		+ _slice("sl_lift_details_section", "job_bom")
 		+ _slice("sl_lift_specs_section", "special_specifications")
 		+ _slice("sl_documents_section", "other_document")
-		+ _slice("sl_site_developer_section", "site_contact_number")
 		+ _slice("sl_dispatch_advance_section", "challan_number")
 		+ _slice("sl_installation_handover_section", "handover_remarks")
 		+ _slice("sl_handover_checklist_section", "handover_payment_override_approved")
