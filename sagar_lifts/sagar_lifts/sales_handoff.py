@@ -228,6 +228,13 @@ def fill_from_crm(so, quotation):
 			"lift_type": opp.lift_type if opp.lift_type in lift_types else None,
 			"lift_height": opp.estimated_height_m or values.get("lift_height"),
 		})
+	if quotation and frappe.db.exists("Quotation", quotation):
+		qtn = frappe.db.get_value("Quotation", quotation, ["lift_type", "site_name"], as_dict=True)
+		if qtn:
+			if qtn.lift_type:
+				values["lift_type"] = qtn.lift_type
+			if qtn.site_name:
+				values["site_name"] = qtn.site_name
 	# Lift Model: the quotation's lift item, when it is one (setup/lift_models.py)
 	for item in so.get("items") or []:
 		if frappe.db.get_value("Item", item.item_code, "item_group") in lift_model_groups():
