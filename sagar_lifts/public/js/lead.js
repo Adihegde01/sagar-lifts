@@ -15,6 +15,10 @@ frappe.ui.form.on("Lead", {
 			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
 			filters: { role: "SL Caller" },
 		}));
+		frm.set_query("assigned_senior", () => ({
+			query: "sagar_lifts.sagar_lifts.sales_permissions.users_with_role",
+			filters: { roles: ["SL Sales Senior", "SL Scouter", "SL Admin", "SL Sales Admin"] },
+		}));
 	},
 	validate(frm) {
 		if (!frm.doc.lead_name && !frm.doc.first_name && !frm.doc.company_name && !frm.doc.email_id) {
@@ -80,45 +84,52 @@ frappe.ui.form.on("Lead", {
 		frm.set_df_property("assigned_caller", "read_only", canReassign ? 0 : 1);
 		frm.set_df_property("assigned_senior", "read_only", canReassign || frappe.user.has_role("SL Caller") ? 0 : 1);
 
-		if (frm.doc.assigned_senior === frappe.session.user && frm.doc.meeting_approval_status === "Pending Approval") {
-			frm.add_custom_button(__("Approve Meeting"), () => {
-				const d = new frappe.ui.Dialog({
-					title: __("Approve Meeting"),
-					fields: [
-						{
-							fieldname: "meeting_date",
-							label: __("Meeting Date"),
-							fieldtype: "Date",
-							reqd: 1,
-							default: frm.doc.senior_meeting_date || frm.doc.meeting_date || frappe.datetime.get_today(),
-						},
-						{
-							fieldname: "notes",
-							label: __("Approval Notes"),
-							fieldtype: "Small Text",
-						},
-					],
-					primary_action_label: __("Approve & Notify Senior"),
-					primary_action(values) {
-						frappe.call({
-							method: "sagar_lifts.sagar_lifts.doc_events.approve_lead_meeting",
-							args: {
-								lead: frm.doc.name,
-								meeting_date: values.meeting_date,
-								senior: frm.doc.assigned_senior,
-								notes: values.notes,
-							},
-							freeze: true,
-							callback() {
-								d.hide();
-								frm.reload_doc();
-								frappe.show_alert({ message: __("Meeting approved and Senior notified"), indicator: "green" });
+		if (frm.doc.assigned_senior && frm.doc.meeting_approval_status === "Pending Approval") {
+			frappe
+				.call("sagar_lifts.sagar_lifts.doc_events.can_approve_meeting_for_user", {
+					assigned_user: frm.doc.assigned_senior,
+				})
+				.then(({ message }) => {
+					if (!message) return;
+					frm.add_custom_button(__("Approve Meeting"), () => {
+						const d = new frappe.ui.Dialog({
+							title: __("Approve Meeting"),
+							fields: [
+								{
+									fieldname: "meeting_date",
+									label: __("Meeting Date"),
+									fieldtype: "Date",
+									reqd: 1,
+									default: frm.doc.senior_meeting_date || frm.doc.meeting_date || frappe.datetime.get_today(),
+								},
+								{
+									fieldname: "notes",
+									label: __("Approval Notes"),
+									fieldtype: "Small Text",
+								},
+							],
+							primary_action_label: __("Approve & Notify"),
+							primary_action(values) {
+								frappe.call({
+									method: "sagar_lifts.sagar_lifts.doc_events.approve_lead_meeting",
+									args: {
+										lead: frm.doc.name,
+										meeting_date: values.meeting_date,
+										senior: frm.doc.assigned_senior,
+										notes: values.notes,
+									},
+									freeze: true,
+									callback() {
+										d.hide();
+										frm.reload_doc();
+										frappe.show_alert({ message: __("Meeting approved and assigned user notified"), indicator: "green" });
+									},
+								});
 							},
 						});
-					},
+						d.show();
+					});
 				});
-				d.show();
-			});
 		}
 
 		if (frappe.user.has_role("SL Sales Senior") && frm.perm?.[0]?.write) {

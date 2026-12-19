@@ -27,7 +27,7 @@ SEE_ALL = {
 OWN_RECORDS = {
 	"Lead": {
 		"SL Caller": "(`tabLead`.assigned_caller = {user} or `tabLead`.owner = {user})",
-		"SL Scouter": "(`tabLead`.owner = {user} or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
+		"SL Scouter": "(`tabLead`.owner = {user} or `tabLead`.assigned_senior = {user} or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
 		" where scouter_name = {user} or owner = {user}))",
 		"SL Sales Senior": "(`tabLead`.assigned_senior = {user}"
 		" or `tabLead`.owner = {user}"
