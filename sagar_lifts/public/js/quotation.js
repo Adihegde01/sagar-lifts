@@ -456,7 +456,7 @@ frappe.ui.form.on("Quotation", {
 								},
 							});
 							d.show();
-						}, __("Follow Up"));
+						}).addClass("btn-primary");
 					});
 			}
 		}
