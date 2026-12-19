@@ -71,6 +71,7 @@ WORKSPACES = {
 			("Sales Invoice", "Sales Invoices"),
 			("Purchase Invoice", "Purchase Invoices"),
 			("Payment Entry", "Payment Entries"),
+			("Quotation", "Quotations"),
 			("Sales Order", "Sales Orders"),
 			("SL Incentive Record", "Incentive Payments"),
 		],
@@ -80,6 +81,7 @@ WORKSPACES = {
 	"SL Manufacturing": (
 		"Sagar Lifts - Manufacturing",
 		[
+			("Quotation", "Quotations"),
 			("Sales Order", "Sales Orders"),
 			("BOM", "Bills of Material"),
 			("Purchase Order", "Purchase Orders"),
