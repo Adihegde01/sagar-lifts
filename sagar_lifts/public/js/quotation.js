@@ -346,6 +346,7 @@ frappe.ui.form.on("Quotation", {
 			const isAdmin =
 				frappe.user.has_role("SL Admin") ||
 				frappe.user.has_role("SL Sales Admin") ||
+				frappe.user.has_role("SL Caller") ||
 				frappe.user.has_role("System Manager");
 			if (!isAdmin) {
 				const followupFields = new Set([
