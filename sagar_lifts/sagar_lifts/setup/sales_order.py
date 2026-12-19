@@ -65,7 +65,7 @@ CUSTOM_FIELDS = {
 			"fieldname": "lift_type",
 			"label": "Lift Type",
 			"fieldtype": "Select",
-			"options": "Construction\nPermanent\nRe-erection\nDismantling",
+			"options": "\nConstruction Lift\nReinstalling of Construction Lift\nFire Evacuation Lift\nHome Lift\nPassenger Lift\nGoods Lift\nCar Lift\nDumb Waiter Lift\nAMC Only\nConstruction\nPermanent\nRe-erection\nDismantling",
 			"reqd": 1,
 			"insert_after": "sl_lift_details_section",
 		},
