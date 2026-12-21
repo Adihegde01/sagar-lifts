@@ -1569,6 +1569,8 @@ def setup_sales_order_customization():
 		if df.get("fieldtype") not in ("Section Break", "Column Break", "Tab Break", "HTML"):
 			df["allow_on_submit"] = 1
 			df["reqd"] = 0
+			if df.get("mandatory_depends_on") == "eval:doc.docstatus==0":
+				df["mandatory_depends_on"] = ""
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 	# Naming series stays stock (SAL-ORD-.YYYY.-); drop any series overrides an
 	# earlier version of this setup may have applied.
