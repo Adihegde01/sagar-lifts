@@ -70,7 +70,7 @@ def _notify_accounts_for_incentive_payment(doc):
 	if not recipients:
 		return
 
-	ref = doc.quotation or doc.quotation_request or doc.name
+	ref = doc.get("quotation_reference") or doc.get("quotation_request_reference") or doc.name
 	total = frappe.utils.fmt_money(flt(doc.total_incentive_amount), 2, "INR")
 	lines = []
 	for role, label in (("scouter", "Scouter"), ("caller", "Caller"), ("senior", "Senior"), ("admin", "Admin")):
