@@ -52,18 +52,6 @@ class SLIncentiveRecord(Document):
 		if self.has_value_changed("incentive_paid") and self.incentive_paid:
 			_notify_incentive_paid(self)
 
-	def before_submit(self):
-		# "Total Shares Allocated must equal Total Incentive Amount before the
-		# record can be submitted. Sales Admin must account for every rupee."
-		# (Section 5, MUST) — only enforced at submit when an incentive amount is set.
-		if flt(self.total_incentive_amount) > 0 and abs(flt(self.balance_unallocated)) > 0.01:
-			frappe.throw(
-				_(
-					"Total Shares Allocated (₹{0}) must equal Total Incentive Amount (₹{1}) "
-					"before this record can be submitted — every rupee must be accounted for."
-				).format(self.total_shares_allocated, self.total_incentive_amount)
-			)
-
 
 def _accounts_payment_recipients():
 	from frappe.utils.user import get_users_with_role
