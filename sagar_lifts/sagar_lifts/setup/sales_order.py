@@ -1578,6 +1578,20 @@ def setup_sales_order_customization():
 		"Property Setter",
 		{"doc_type": "Sales Order", "field_name": "naming_series", "property": ["in", ("options", "default")]},
 	)
+	# Item-less orders mirror Contract Value into these totals, so SL Admin can
+	# revise Contract Value after submit (role check in sales_order_validate_contract_value).
+	for field in ("net_total", "total_taxes_and_charges", "grand_total", "rounded_total"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Sales Order",
+				"doctype_or_field": "DocField",
+				"fieldname": field,
+				"property": "allow_on_submit",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
 	for field in ("items", "currency", "selling_price_list"):
 		frappe.make_property_setter(
 			{

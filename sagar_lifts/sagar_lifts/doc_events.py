@@ -82,6 +82,12 @@ def _set_rate_gst(doc, rate_field, gst_field, total_field, tax_rate):
 
 
 def sales_order_validate_contract_value(doc, method=None):
+	if (
+		method == "before_update_after_submit"
+		and doc.has_value_changed("contract_value")
+		and not {"SL Admin", "System Manager"} & set(frappe.get_roles())
+	):
+		frappe.throw(_("Only SL Admin can change Contract Value after submission."))
 	tax_rate = sum(flt(t.rate) for t in (doc.get("taxes") or []) if flt(t.rate)) or 18.0
 	_set_rate_gst(doc, "jumping_rate", "jumping_rate_gst_amount", "jumping_rate_with_gst", tax_rate)
 	_set_rate_gst(doc, "monthly_amc_rate", "monthly_amc_gst_amount", "monthly_amc_with_gst", tax_rate)
