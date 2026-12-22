@@ -9,14 +9,19 @@ frappe.ui.form.on("Sales Invoice", {
 				.filter((_, el) => $(el).attr("data-label") === "Get Items From" || $(el).text().includes("Get Items From"))
 				.remove();
 		[0, 150, 500].forEach((ms) => setTimeout(hideGetItemsFrom, ms));
-		if (!frm.doc.job_id) return;
+		const $milestones = frm.fields_dict.sl_payment_milestones_html?.$wrapper;
+		$milestones?.empty();
+		if (!frm.doc.job_id || !$milestones) return;
 		frappe
 			.call("sagar_lifts.sagar_lifts.milestone_billing.milestone_summary", {
 				sales_order: frm.doc.job_id,
 				current: frm.doc.milestone_number,
 			})
 			.then(({ message }) => {
-				if (message) frm.dashboard.add_section(message, __("Payment Milestones — {0}", [frm.doc.job_id]));
+				if (!message) return;
+				$milestones.html(
+					`<div class="h6 mb-3">${__("Payment Milestones — {0}", [frappe.utils.escape_html(frm.doc.job_id)])}</div>${message}`
+				);
 			});
 	},
 	job_id(frm) {

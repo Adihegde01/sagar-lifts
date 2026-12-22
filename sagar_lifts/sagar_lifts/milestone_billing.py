@@ -67,6 +67,14 @@ def make_milestone_invoice(sales_order: str, milestone: int):
 		item.qty = row.qty
 		item.rate = item.price_list_rate = flt(row.rate * pct / 100, item.precision("rate"))
 		item.discount_percentage = item.discount_amount = 0
+	# Orders are normally item-less (value lives in Contract Value): bill one
+	# lift-model line at Contract Value x milestone %.
+	if not so.items and so.lift_model:
+		amount = flt(flt(so.contract_value) * pct / 100, 2)
+		inv.append("items", {
+			"item_code": so.lift_model, "qty": 1, "rate": amount, "price_list_rate": amount,
+			"description": f"{name} ({pct:g}%) — {so.name}",
+		})
 	# Rows built by hand don't carry the item defaults the mapper's own pass
 	# filled in (income/expense account, cost centre, description...). Fill
 	# them the way ERPNext does, then fall back to the company defaults.
@@ -141,3 +149,61 @@ def milestone_summary(sales_order: str, current: int | None = None) -> str:
 	if not rows:
 		return ""
 	return frappe.render_template(MILESTONE_TABLE, {"rows": rows, "current": frappe.utils.cint(current)})
+
+
+def milestone_status_updates(so) -> dict:
+	"""Milestone N Status / PI Number derived from the order's submitted invoices.
+
+	PI Raised -> TI Issued (a TI on the milestone, or raised against its PI) ->
+	Paid (any of them fully paid). "Bill Requested" has no invoice behind it, so
+	it is only kept while the milestone has none.
+	"""
+	invoices = frappe.get_all(
+		"Sales Invoice",
+		filters={"job_id": so.name, "docstatus": 1},
+		fields=["name", "pi_type", "milestone_number", "original_pi_number", "outstanding_amount"],
+		order_by="creation",
+	)
+	updates = {}
+	for n in MILESTONES:
+		if not (so.get(f"milestone_{n}_name") or flt(so.get(f"milestone_{n}_percent"))):
+			continue
+		pis = [i for i in invoices if i.pi_type == "Proforma Invoice" and i.milestone_number == str(n)]
+		pi_names = {i.name for i in pis}
+		tis = [
+			i for i in invoices
+			if i.pi_type == "Tax Invoice" and (i.milestone_number == str(n) or i.original_pi_number in pi_names)
+		]
+		current = so.get(f"milestone_{n}_status")
+		if any(flt(i.outstanding_amount) <= 0 for i in pis + tis):
+			status = "Paid"
+		elif tis:
+			status = "TI Issued"
+		elif pis:
+			status = "PI Raised"
+		else:
+			status = "Bill Requested" if current == "Bill Requested" else "Pending"
+		updates[f"milestone_{n}_status"] = status
+		updates[f"milestone_{n}_pi_number"] = pis[0].name if pis else ""
+	return updates
+
+
+def sales_order_sync_milestone_status(doc, method=None):
+	doc.update(milestone_status_updates(doc))
+
+
+def _sync_order(sales_order):
+	if sales_order and frappe.db.exists("Sales Order", sales_order):
+		so = frappe.get_doc("Sales Order", sales_order)
+		frappe.db.set_value("Sales Order", so.name, milestone_status_updates(so), update_modified=False)
+
+
+def sales_invoice_sync_milestone_status(doc, method=None):
+	_sync_order(doc.job_id)
+
+
+def payment_entry_sync_milestone_status(doc, method=None):
+	# A payment changes the invoice's outstanding without saving the invoice.
+	for ref in doc.references:
+		if ref.reference_doctype == "Sales Invoice":
+			_sync_order(frappe.db.get_value("Sales Invoice", ref.reference_name, "job_id"))

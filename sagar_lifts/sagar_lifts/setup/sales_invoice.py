@@ -468,6 +468,10 @@ for _field in _collection_fields[1:]:
 	if _field["fieldtype"] != "Column Break":
 		_field["allow_on_submit"] = 1
 CUSTOM_FIELDS["Sales Invoice"] += _collection_fields
+# Filled by public/js/sales_invoice.js with the job's milestone table.
+CUSTOM_FIELDS["Sales Invoice"].append(
+	{"fieldname": "sl_payment_milestones_html", "fieldtype": "HTML", "insert_after": "payments_tab"}
+)
 
 
 def setup_sales_invoice_customization():

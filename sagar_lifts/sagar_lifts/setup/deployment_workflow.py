@@ -106,7 +106,8 @@ TRANSITIONS = [
 		"Confirm Dismantling",
 		"doc.dismantle_instruction_received and doc.all_amc_billing_raised"
 		" and doc.final_pm_visit_logged and doc.dismantling_billing_trigger_created",
-		["SL Admin"],
+		# Guide 7.2: Manufacturing + Admin. (The Dismantled *state* stays Admin-only to edit.)
+		["SL Manufacturing", "SL Admin"],
 	),
 ]
 

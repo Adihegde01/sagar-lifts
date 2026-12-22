@@ -294,3 +294,10 @@ def setup_notifications():
 	# save. Replaced by doc_events.sales_invoice_warn_previous_pi_unpaid.
 	frappe.db.delete("Notification", {"name": "SL Previous PI Unpaid Warning"})
 	create_notifications(NOTIFICATIONS, update=True)
+	# Hand-built copies from the guide (any name) break every save of their
+	# doctype: frappe.db lookups, or the removed is_contractor_bill field
+	# (now bill_type — see "SL Contractor Bill Approved"). Disable, don't delete.
+	frappe.db.sql(
+		"""update `tabNotification` set enabled = 0
+		where enabled = 1 and (`condition` like '%%frappe.db%%' or `condition` like '%%is_contractor_bill%%')"""
+	)

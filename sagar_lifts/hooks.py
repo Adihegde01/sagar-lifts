@@ -229,6 +229,7 @@ doc_events = {
 	"Sales Order": {
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_job_number",
+			"sagar_lifts.sagar_lifts.milestone_billing.sales_order_sync_milestone_status",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_collection_lead",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_same_collection_lead",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_contract_value",
@@ -248,6 +249,7 @@ doc_events = {
 		# never actually fill in during real use. Confirmed live — see commit.
 		"before_update_after_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_job_number",
+			"sagar_lifts.sagar_lifts.milestone_billing.sales_order_sync_milestone_status",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_contract_value",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_amc_start_date",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_dispatch_cleared",
@@ -279,6 +281,12 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
 		"before_submit": "sagar_lifts.sagar_lifts.doc_events.sales_invoice_require_outstanding_acknowledgement",
+		"on_submit": "sagar_lifts.sagar_lifts.milestone_billing.sales_invoice_sync_milestone_status",
+		"on_cancel": "sagar_lifts.sagar_lifts.milestone_billing.sales_invoice_sync_milestone_status",
+	},
+	"Payment Entry": {
+		"on_submit": "sagar_lifts.sagar_lifts.milestone_billing.payment_entry_sync_milestone_status",
+		"on_cancel": "sagar_lifts.sagar_lifts.milestone_billing.payment_entry_sync_milestone_status",
 	},
 	"Purchase Order": {
 		"validate": [

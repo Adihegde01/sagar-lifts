@@ -151,7 +151,10 @@ CORE_DOCTYPE_GRID = {
 		# this, SL Dispatch can never move the order out of Active at all —
 		# confirmed by live-testing the workflow end to end.
 		"SL Dispatch": dict(read=1, write=1, submit=1),
-		"SL Service Manager": dict(read=1),
+		# Same reason as SL Dispatch: the workflow lets Service Manager edit in
+		# the AMC state (guide 7.1), which on a submitted order needs write +
+		# submit. The workflow keeps every other state read-only for them.
+		"SL Service Manager": dict(read=1, write=1, submit=1),
 	},
 	# Every job gets its own BOM (doc_events.sales_order_create_job_bom);
 	# Manufacturing (Rakesh) fills it in and submits it.
