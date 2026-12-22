@@ -43,8 +43,15 @@ class SLIncentiveRecord(Document):
 		self.total_percent_allocated = flt(sum(flt(self.get(f)) for f in SHARE_PERCENT_FIELDS), 2)
 		self.balance_unallocated = flt(total_amount - flt(self.total_shares_allocated), 2)
 
-	def on_submit(self):
+	def after_insert(self):
 		_notify_accounts_for_incentive_payment(self)
+
+	def on_submit(self):
+		if not frappe.db.exists(
+			"Notification Log",
+			{"document_type": "SL Incentive Record", "document_name": self.name},
+		):
+			_notify_accounts_for_incentive_payment(self)
 
 	def on_update_after_submit(self):
 		self.validate()

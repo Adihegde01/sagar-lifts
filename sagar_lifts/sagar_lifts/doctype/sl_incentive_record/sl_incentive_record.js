@@ -89,23 +89,6 @@ const handlers = {
 
 		if (frm.doc.docstatus === 1 && !frm.doc.incentive_paid) {
 			if (
-				frappe.user.has_role("SL Admin") ||
-				frappe.user.has_role("SL Sales Admin") ||
-				frappe.user.has_role("SL Management")
-			) {
-				frm.add_custom_button(__("Send to Accounts for Payment"), () => {
-					frappe.call({
-						method: "sagar_lifts.sagar_lifts.doctype.sl_incentive_record.sl_incentive_record.send_to_accounts_for_payment",
-						args: { incentive_record: frm.doc.name },
-						freeze: true,
-						callback() {
-							frappe.show_alert({ message: __("Accounts team notified for payment"), indicator: "green" });
-						},
-					});
-				});
-			}
-
-			if (
 				(frappe.user.has_role("SL Billing") ||
 					frappe.user.has_role("Accounts Manager") ||
 					frappe.user.has_role("Accounts User") ||
