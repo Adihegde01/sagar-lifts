@@ -13,6 +13,7 @@ Two adaptations from the plan's literal wording, called out inline below:
     not spelled out in the plan's trigger table.
 """
 
+import frappe
 from frappe.email.doctype.notification.notification import create_notifications
 
 
@@ -177,18 +178,6 @@ NOTIFICATIONS = [
 	},
 	{
 		**BASE,
-		"name": "SL Previous PI Unpaid Warning",
-		"document_type": "Sales Invoice",
-		"event": "Save",
-		"condition": (
-			"doc.job_id and frappe.db.exists('Sales Invoice', "
-			"{'job_id': doc.job_id, 'status': 'Unpaid', 'docstatus': 1, 'name': ['!=', doc.name]})"
-		),
-		"subject": "Warning — Previous PI Unpaid for This Order",
-		"recipients": [_role("SL Billing")],
-	},
-	{
-		**BASE,
 		"name": "SL Dismantling Confirmed",
 		"document_type": "Sales Order",
 		"event": "Value Change",
@@ -300,4 +289,8 @@ NOTIFICATIONS = [
 
 
 def setup_notifications():
+	# Its condition looked up other invoices via frappe.db, which notification
+	# conditions can't do on every Frappe version — it broke every Sales Invoice
+	# save. Replaced by doc_events.sales_invoice_warn_previous_pi_unpaid.
+	frappe.db.delete("Notification", {"name": "SL Previous PI Unpaid Warning"})
 	create_notifications(NOTIFICATIONS, update=True)

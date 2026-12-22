@@ -266,6 +266,7 @@ doc_events = {
 		"before_insert": "sagar_lifts.sagar_lifts.doc_events.sales_invoice_set_naming_series",
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_invoice_fill_milestone",
+			"sagar_lifts.sagar_lifts.doc_events.sales_invoice_warn_previous_pi_unpaid",
 			"sagar_lifts.sagar_lifts.doc_events.sales_invoice_set_amc_period",
 			"sagar_lifts.sagar_lifts.doc_events.sales_invoice_validate_pi_to_ti",
 			"sagar_lifts.sagar_lifts.doc_events.sales_invoice_set_outstanding_tracking",

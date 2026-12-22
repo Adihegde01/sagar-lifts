@@ -552,9 +552,30 @@ def sales_invoice_fill_milestone(doc, method=None):
 	if doc.billing_trigger_type != "Milestone" or not (doc.job_id and doc.milestone_number):
 		return
 	n = doc.milestone_number
-	name, percent = frappe.db.get_value("Sales Order", doc.job_id, [f"milestone_{n}_name", f"milestone_{n}_percent"])
+	name, percent, contract_value = frappe.db.get_value(
+		"Sales Order", doc.job_id, [f"milestone_{n}_name", f"milestone_{n}_percent", "contract_value"]
+	)
 	doc.milestone_name = doc.milestone_name or name
 	doc.milestone_percent = doc.milestone_percent or percent
+	# Line amount = Contract Value x milestone %; only fills a blank rate, never overrides one typed in.
+	amount = flt(contract_value) * flt(doc.milestone_percent) / 100
+	if amount and len(doc.items) == 1 and not flt(doc.items[0].rate):
+		row = doc.items[0]
+		row.qty = row.qty or 1
+		row.rate = row.price_list_rate = flt(amount / row.qty, row.precision("rate"))
+		doc.run_method("calculate_taxes_and_totals")
+
+
+def sales_invoice_warn_previous_pi_unpaid(doc, method=None):
+	if doc.job_id and frappe.db.exists(
+		"Sales Invoice",
+		{"job_id": doc.job_id, "status": "Unpaid", "docstatus": 1, "name": ["!=", doc.name]},
+	):
+		frappe.msgprint(
+			_("A previous invoice for {0} is still unpaid.").format(doc.job_id),
+			title=_("Previous PI Unpaid"),
+			indicator="orange",
+		)
 
 
 def sales_invoice_set_amc_period(doc, method=None):
