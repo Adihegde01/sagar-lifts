@@ -98,6 +98,9 @@ CORE_DOCTYPE_GRID = {
 		"SL Sales Senior": dict(read=1, write=1, create=1, submit=1),
 		"SL Caller": dict(read=1, write=1, create=1, submit=1),
 		"SL Scouter": dict(read=1, write=1, create=1, submit=1),
+		# Read-only: the Sales Order incentive tab and SL Incentive Record link
+		# here, and Frappe checks read on the linked doc when validating the link.
+		"SL Billing": dict(read=1),
 	},
 	"SL Incentive Record": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
