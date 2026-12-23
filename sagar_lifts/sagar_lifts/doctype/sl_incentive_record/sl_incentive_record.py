@@ -46,6 +46,10 @@ class SLIncentiveRecord(Document):
 	def after_insert(self):
 		_notify_accounts_for_incentive_payment(self)
 
+	def on_update(self):
+		# Runs on insert too; there is no "before" then, and after_insert notifies.
+		_notify_accounts_if_changed(self)
+
 	def on_submit(self):
 		if not frappe.db.exists(
 			"Notification Log",
@@ -58,6 +62,8 @@ class SLIncentiveRecord(Document):
 		self.db_update()
 		if self.has_value_changed("incentive_paid") and self.incentive_paid:
 			_notify_incentive_paid(self)
+		else:
+			_notify_accounts_if_changed(self)
 
 
 def _accounts_payment_recipients():
@@ -69,7 +75,24 @@ def _accounts_payment_recipients():
 	return [u for u in users if u and u != "Guest" and u != frappe.session.user]
 
 
-def _notify_accounts_for_incentive_payment(doc):
+# Changes that matter to whoever pays the incentive.
+WATCHED_FIELDS = (
+	"total_incentive_amount",
+	*SHARE_AMOUNT_FIELDS,
+	*(f"{role}_{suffix}" for role in INCENTIVE_ROLES for suffix in ("name", "involved")),
+	"additional_member_1",
+)
+
+
+def _notify_accounts_if_changed(doc):
+	from sagar_lifts.sagar_lifts.doc_events import changed_field_labels
+
+	changed = changed_field_labels(doc, WATCHED_FIELDS)
+	if changed:
+		_notify_accounts_for_incentive_payment(doc, changed=changed)
+
+
+def _notify_accounts_for_incentive_payment(doc, changed=None):
 	from frappe.utils.user import get_users_with_role
 	from sagar_lifts.sagar_lifts.doc_events import _send_system_and_email_notification
 
@@ -92,10 +115,18 @@ def _notify_accounts_for_incentive_payment(doc):
 		)
 	breakdown = f"<ul>{''.join(lines)}</ul>" if lines else ""
 
-	subject = f"Incentive Payment Due: {doc.name} ({total})"
+	if changed:
+		subject = f"Incentive Updated: {doc.name} ({total})"
+		intro = (
+			f"was updated by {frappe.utils.escape_html(frappe.utils.get_fullname(frappe.session.user))} "
+			f"— changed: {frappe.utils.escape_html(', '.join(changed))}."
+		)
+	else:
+		subject = f"Incentive Payment Due: {doc.name} ({total})"
+		intro = "is approved and ready for payment by Accounts."
 	message = (
 		f"<p>Incentive Record <b>{frappe.utils.escape_html(doc.name)}</b> (Ref: {frappe.utils.escape_html(ref)}) "
-		f"is approved and ready for payment by Accounts.</p>"
+		f"{intro}</p>"
 		f"<p><b>Total Incentive Amount:</b> {total}</p>{breakdown}"
 	)
 	_send_system_and_email_notification(recipients, subject, message, "SL Incentive Record", doc.name)

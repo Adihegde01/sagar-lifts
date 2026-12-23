@@ -218,9 +218,15 @@ doc_events = {
 	},
 	"Quotation": {
 		"validate": "sagar_lifts.sagar_lifts.doc_events.quotation_ensure_taxes_and_caller",
-		"on_update": "sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
+		"on_update": [
+			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
+			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",
+		],
 		"before_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.quotation_validate_admin_edit_after_submit",
-		"on_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
+		"on_update_after_submit": [
+			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
+			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",
+		],
 		"on_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.quotation_mark_request_generated",
 			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",

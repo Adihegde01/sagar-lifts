@@ -2039,3 +2039,52 @@ class SLSalesOrder(SalesOrder):
 			frappe.db.delete("Delivery Schedule Item", {"sales_order": self.name})
 			return
 		super().delete_removed_delivery_schedule_items()
+
+
+def changed_field_labels(doc, fieldnames):
+	"""Labels of `fieldnames` whose value differs from the last saved version ([] on insert)."""
+	before = doc.get_doc_before_save()
+	if not before:
+		return []
+
+	def differs(df):
+		old, new = before.get(df.fieldname), doc.get(df.fieldname)
+		if df.fieldtype in ("Currency", "Float", "Percent", "Int", "Check"):
+			return flt(old) != flt(new)  # 60000 vs 60000.0 is no change
+		return (old or "") != (new or "")
+
+	return [df.label or df.fieldname for f in fieldnames if (df := doc.meta.get_field(f)) and differs(df)]
+
+
+# Caller follow-up and meeting fields change on every call and have their own
+# notifications (quotation_sync_caller_assignment, comment_notify_followup).
+QUOTATION_UNWATCHED = {
+	"assigned_caller", "change_caller_btn", "next_follow_up_date", "follow_up_remarks",
+	"previous_interactions_summary", "number_of_follow_up_calls_done", "developer_response_level",
+	"meeting_done", "meeting_date", "meeting_outcome", "senior_meeting_required", "assigned_senior",
+	"senior_meeting_date", "senior_meeting_notes", "meeting_approval_status", "crm_deal",
+}
+
+
+def quotation_notify_involved_on_change(doc, method=None):
+	"""Tell the people on the deal (caller, senior, creator, assignees) what changed on the quotation."""
+	from frappe.model import no_value_fields, table_fields
+
+	watched = [
+		df.fieldname for df in doc.meta.fields
+		if df.fieldtype not in no_value_fields and df.fieldtype not in table_fields
+		and not df.read_only and not df.hidden and df.fieldname not in QUOTATION_UNWATCHED
+	]
+	changed = changed_field_labels(doc, watched)
+	before = doc.get_doc_before_save()
+	line = lambda r: (r.item_code, flt(r.qty), flt(r.rate))
+	if before and [line(r) for r in before.get("items") or []] != [line(r) for r in doc.get("items") or []]:
+		changed.append(_("Items"))
+	if not changed:
+		return
+	label = doc.customer_name or doc.party_name or doc.name
+	_notify_followup_activity(
+		doc,
+		f"Quotation {label} changed by {frappe.utils.get_fullname(frappe.session.user)}",
+		f"Quotation {doc.name} was updated. Changed: {', '.join(changed)}.",
+	)
