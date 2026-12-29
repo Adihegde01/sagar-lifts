@@ -27,6 +27,35 @@ REPORTS = [
 			order by leads_generated desc
 		""",
 	},
+	{
+		# Money received per order: Payment Entries allocated to the order's
+		# invoices (job_id) plus advances allocated to the order itself.
+		"report_name": "SL Amount Received by Sales Order",
+		"ref_doctype": "Sales Order",
+		"roles": ["SL Billing", "SL Admin", "SL Management"],
+		"query": """
+			select so.name as "Sales Order:Link/Sales Order:170",
+				so.customer_name as "Developer:Data:180",
+				so.job_name as "Job Name:Data:220",
+				if(so.contract_value > 0, so.contract_value, so.grand_total) as "Order Value:Currency:130",
+				coalesce(sum(pay.amount), 0) as "Amount Received:Currency:130",
+				if(so.contract_value > 0, so.contract_value, so.grand_total) - coalesce(sum(pay.amount), 0) as "Balance:Currency:130",
+				max(pay.posting_date) as "Last Payment:Date:110"
+			from `tabSales Order` so
+			left join (
+				select coalesce(si.job_id, ref.reference_name) as sales_order,
+					ref.allocated_amount as amount, pe.posting_date
+				from `tabPayment Entry Reference` ref
+				join `tabPayment Entry` pe on pe.name = ref.parent and pe.docstatus = 1
+				left join `tabSales Invoice` si
+					on ref.reference_doctype = 'Sales Invoice' and si.name = ref.reference_name
+				where ref.reference_doctype in ('Sales Invoice', 'Sales Order')
+			) pay on pay.sales_order = so.name
+			where so.docstatus = 1
+			group by so.name
+			order by so.transaction_date desc
+		""",
+	},
 ]
 
 

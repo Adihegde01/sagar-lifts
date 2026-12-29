@@ -27,6 +27,7 @@ STATE_DOC_STATUS = {
 # (state, allow_edit role)
 STATE_ROLE_ROWS = [
 	("Draft", "SL Stores"),
+	("Draft", "SL Manufacturing"),
 	("Pending Approval", "SL Stores"),
 	("Approved", "SL Stores"),
 	("Approved", "SL Admin"),
@@ -35,7 +36,7 @@ STATE_ROLE_ROWS = [
 
 # (from_state, next_state, action, [roles...])
 TRANSITIONS = [
-	("Draft", "Pending Approval", "Submit for Approval", ["SL Stores"]),
+	("Draft", "Pending Approval", "Submit for Approval", ["SL Stores", "SL Manufacturing"]),
 	("Pending Approval", "Approved", "Approve PO", ["SL Stores", "SL Admin"]),
 	("Approved", "Ordered", "Send to Supplier", ["SL Stores"]),
 ]

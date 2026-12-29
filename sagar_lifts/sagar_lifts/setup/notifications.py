@@ -118,6 +118,33 @@ NOTIFICATIONS = [
 		"subject": "PM OVERDUE — {{ doc.item_name }} ({{ doc.parent }})",
 		"recipients": [_role("SL Service Manager"), _role("SL Admin"), _role("SL Management")],
 	},
+	{
+		# Lock-In row 14: set by tasks.flag_overdue_pm_visits after the 25th.
+		**BASE,
+		"name": "SL PM Overdue - Order",
+		"document_type": "Sales Order",
+		"event": "Value Change",
+		"value_changed": "pm_visit_overdue",
+		"condition": "doc.pm_visit_overdue == 1",
+		"subject": "PM OVERDUE — {{ doc.name }} — {{ doc.job_name or doc.customer_name }}",
+		"recipients": [
+			_role("SL Service Manager"), _field("assigned_technician"), _role("SL Admin"), _role("SL Management"),
+		],
+	},
+	{
+		# Lock-In row 4: ERPNext's reorder job raised a purchase request because
+		# an item fell below its re-order level (Item > Auto re-order).
+		**BASE,
+		"name": "SL Low Stock - Purchase Request",
+		"document_type": "Material Request",
+		"event": "Submit",
+		"condition": "doc.auto_created_via_reorder == 1",
+		"subject": "Low stock — purchase request {{ doc.name }} raised for {{ doc.items|length }} item(s)",
+		"message": "<p>These items fell below their minimum stock:</p><ul>{% for d in doc.items %}"
+		"<li>{{ d.item_code }} — {{ d.qty }} {{ d.uom }} to {{ d.warehouse }}"
+		" (re-order level {{ d.reorder_level }}, projected {{ d.projected_on_hand }})</li>{% endfor %}</ul>",
+		"recipients": [_role("SL Stores")],
+	},
 	# --- Collection workflow, Step 1: PI raised -----------------------------
 	{
 		**BASE,

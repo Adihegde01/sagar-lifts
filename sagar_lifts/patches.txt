@@ -79,3 +79,7 @@ sagar_lifts.patches.v1_0.import_users #2026-11-03 stock@ gets stores
 sagar_lifts.patches.v1_0.photos #2026-11-03 photos tab on challan, PO, GRN, invoice
 sagar_lifts.patches.v1_0.sales_invoice_pi_type_fields #2026-12-22 payment milestones table on Payments tab
 sagar_lifts.patches.v1_0.sales_module_notifications #2026-12-29b notify caller on lead created with caller set; meeting assignee only after approval
+sagar_lifts.patches.v1_0.job_id_links #2026-12-30 hide BOM Configuration tab, operations, process loss, secondary items, More Info and Connections tabs; Job ID + Project on Production Item tab
+sagar_lifts.patches.v1_0.assign_old_project_tasks
+sagar_lifts.patches.v1_0.po_approval_workflow #2026-12-30 SL Manufacturing drafts POs
+sagar_lifts.patches.v1_0.naming_series #2026-12-30 PI/SL 4-digit, series read-only

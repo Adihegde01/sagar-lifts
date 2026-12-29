@@ -455,6 +455,16 @@ CUSTOM_FIELDS = {
 			"options": "Phone",
 			"insert_after": "site_contact_person",
 		},
+		# --- Contact (ERPNext's own contact fields, filled from the Quotation) --
+		# Anchored to contact_email so the custom-field chain above is untouched;
+		# the Manufacturing tab layout lists the fields after this section.
+		{
+			"fieldname": "sl_contact_section",
+			"label": "Contact",
+			"fieldtype": "Section Break",
+			"insert_after": "contact_email",
+		},
+		{"fieldname": "sl_contact_col", "fieldtype": "Column Break", "insert_after": "sl_contact_section"},
 		# --- Commercial Terms -------------------------------------------------
 		{
 			"fieldname": "sl_commercial_terms_section",
@@ -1560,6 +1570,18 @@ REMOVED_FIELDS = [
 ]
 
 
+# Quotation -> Sales Order copies these (ERPNext mapping); shown on the Manufacturing tab.
+CONTACT_SECTION = [
+	"sl_contact_section",
+	"contact_person",
+	"contact_display",
+	"contact_email",
+	"sl_contact_col",
+	"contact_mobile",
+	"contact_phone",
+]
+
+
 def setup_sales_order_customization():
 	for fieldname in REMOVED_FIELDS:
 		frappe.db.delete("Custom Field", {"dt": "Sales Order", "fieldname": fieldname})
@@ -1592,6 +1614,18 @@ def setup_sales_order_customization():
 			},
 			is_system_generated=True,
 		)
+	# ERPNext hides the contact's email on Sales Order; the Contact section shows it.
+	frappe.make_property_setter(
+		{
+			"doctype": "Sales Order",
+			"doctype_or_field": "DocField",
+			"fieldname": "contact_email",
+			"property": "hidden",
+			"value": "0",
+			"property_type": "Check",
+		},
+		is_system_generated=True,
+	)
 	for field in ("items", "currency", "selling_price_list"):
 		frappe.make_property_setter(
 			{
@@ -1760,6 +1794,7 @@ def setup_sales_order_customization():
 	manufacturing_tab = (
 		(["sl_manufacturing_tab"] if "sl_manufacturing_tab" in all_fields else [])
 		+ _slice("sl_site_developer_section", "site_contact_number")
+		+ CONTACT_SECTION
 		+ [f for f in front if f in all_fields and f != "sl_manufacturing_tab"]
 		+ _slice("sl_lift_details_section", "job_bom")
 		+ _slice("sl_lift_specs_section", "special_specifications")

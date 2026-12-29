@@ -1,0 +1,315 @@
+"""Process Lock-In automations (rows 3, 7, 9, 11-15, 24, 26).
+
+Each one creates a *draft* for a person to review (PI, Material Request,
+Maintenance Schedule, ToDo) and tells them — nothing here submits money
+documents on its own.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import add_days, add_months, flt, getdate, today
+from frappe.utils.user import get_users_with_role
+
+from sagar_lifts.sagar_lifts.amc_calendar import get_last_completed_quarter, get_quarter, get_quarter_end, get_quarter_start
+from sagar_lifts.sagar_lifts.doc_events import _send_system_and_email_notification
+
+
+def _users(role):
+	return sorted(u for u in get_users_with_role(role) if u != "Administrator")
+
+
+def _notify(roles, subject, doctype, name, extra_users=()):
+	users = [u for r in roles for u in _users(r)] + [u for u in extra_users if u]
+	_send_system_and_email_notification(users, subject, subject, doctype, name)
+
+
+def _comment(doctype, name, text):
+	frappe.get_doc(doctype, name).add_comment("Info", text)
+
+
+# --- Draft Proforma Invoice ------------------------------------------------
+
+
+def _draft_pi(so, trigger, rows, remarks, **fields):
+	"""Draft PI for a job; rows = [(item_code, qty, rate, description)]."""
+	inv = frappe.new_doc("Sales Invoice")
+	inv.update({
+		"customer": so.customer,
+		"company": so.company,
+		"job_id": so.name,
+		"pi_type": "Proforma Invoice",
+		"billing_trigger_type": trigger,
+		"remarks": remarks,
+		**fields,
+	})
+	for item_code, qty, rate, description in rows:
+		inv.append("items", {"item_code": item_code, "qty": qty, "rate": rate, "price_list_rate": rate, "description": description})
+	inv.run_method("set_missing_values")
+	company = frappe.get_cached_doc("Company", inv.company)
+	for item in inv.items:
+		item.rate = item.price_list_rate = flt(item.price_list_rate)
+		item.income_account = item.income_account or company.default_income_account
+		item.cost_center = item.cost_center or company.cost_center
+	inv.run_method("calculate_taxes_and_totals")
+	inv.flags.ignore_mandatory = True
+	inv.insert(ignore_permissions=True)
+	_notify(["SL Billing"], f"Draft PI {inv.name} created — {trigger} — {so.name}", "Sales Invoice", inv.name)
+	return inv
+
+
+# --- Row 3: Production BOM approved -> stock check -> Material Request ------
+
+
+def bom_raise_material_shortfall(doc, method=None):
+	if not doc.get("job_id"):  # model template BOMs aren't built; only a job's BOM is
+		return
+	shortfall = []
+	for row in doc.items:
+		if not frappe.db.get_value("Item", row.item_code, "is_stock_item"):
+			continue
+		in_stock = flt(frappe.db.sql("select sum(projected_qty) from tabBin where item_code=%s", row.item_code)[0][0])
+		short = flt(row.stock_qty) - max(in_stock, 0)
+		if short > 0:
+			shortfall.append((row, short))
+	if not shortfall:
+		return
+	default_wh = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	mr = frappe.new_doc("Material Request")
+	mr.update({
+		"material_request_type": "Purchase",
+		"company": doc.company,
+		"schedule_date": add_days(today(), 7),
+		"set_warehouse": default_wh,
+	})
+	for row, short in shortfall:
+		mr.append("items", {
+			"item_code": row.item_code,
+			"qty": short,
+			"uom": row.stock_uom,
+			"schedule_date": mr.schedule_date,
+			"warehouse": default_wh,
+			"bom_no": doc.name,
+		})
+	mr.insert(ignore_permissions=True)
+	mr.add_comment("Info", _("Shortfall for BOM {0} ({1})").format(doc.name, doc.get("job_id") or doc.item))
+	_notify(["SL Stores"], f"Material Request {mr.name} — stock short for BOM {doc.name}", "Material Request", mr.name)
+
+
+# --- Row 7: Signed challan returned -> order moves to Installation ---------
+
+
+def delivery_note_signed_challan(doc, method=None):
+	if not (doc.job_id and doc.signed_challan_received and doc.has_value_changed("signed_challan_received")):
+		return
+	if frappe.db.get_value("Sales Order", doc.job_id, "deployment_status") != "Dispatched":
+		return
+	frappe.db.set_value("Sales Order", doc.job_id, {
+		"deployment_status": "Installation",
+		"status_last_updated": today(),
+		"status_updated_by": frappe.session.user,
+	})
+	_comment("Sales Order", doc.job_id, _("Moved to Installation — signed challan received on {0}").format(doc.name))
+
+
+# --- Row 9: Handover -> Handover PI + Maintenance Schedule -----------------
+
+
+def sales_order_on_handover(doc, method=None):
+	if doc.deployment_status != "Handed Over" or not doc.has_value_changed("deployment_status"):
+		return
+	_raise_handover_pi(doc)
+	_create_maintenance_schedule(doc)
+
+
+def _raise_handover_pi(so):
+	from sagar_lifts.sagar_lifts.milestone_billing import MILESTONES, make_milestone_invoice
+
+	for n in MILESTONES:
+		if "handover" not in (so.get(f"milestone_{n}_name") or "").lower() or not flt(so.get(f"milestone_{n}_percent")):
+			continue
+		if frappe.db.exists("Sales Invoice", {"job_id": so.name, "docstatus": ["<", 2], "milestone_number": str(n)}):
+			return
+		inv = make_milestone_invoice(so.name, n)
+		inv.flags.ignore_mandatory = True
+		inv.insert(ignore_permissions=True)
+		_notify(["SL Billing"], f"Draft Handover PI {inv.name} created — {so.name}", "Sales Invoice", inv.name)
+		return
+
+
+def _create_maintenance_schedule(so):
+	if not so.lift_model or frappe.db.exists("Maintenance Schedule", {"job_id": so.name, "docstatus": ["<", 2]}):
+		return
+	start = getdate(so.handover_date or today())
+	end = add_days(add_months(start, 12), -1)  # a year of monthly PM visits
+	ms = frappe.new_doc("Maintenance Schedule")
+	ms.update({"customer": so.customer, "company": so.company, "transaction_date": today(), "job_id": so.name})
+	ms.append("items", {
+		"item_code": so.lift_model,
+		"start_date": start,
+		"end_date": end,
+		"periodicity": "Monthly",
+		"no_of_visits": 12,
+		"sales_order": so.name,
+	})
+	ms.flags.ignore_mandatory = True
+	ms.insert(ignore_permissions=True)
+	# Service Manager assigns the technician (Sales Person) per visit, then submits.
+	_notify(["SL Service Manager"], f"PM schedule {ms.name} drafted for {so.name} — assign technician and submit",
+		"Maintenance Schedule", ms.name)
+
+
+# --- Rows 11-13: AMC start and quarterly AMC billing -----------------------
+
+
+def raise_amc_quarter_pi(so, date):
+	"""Draft AMC PI for the FY quarter containing `date` — once per quarter."""
+	q_start, q_end = get_quarter_start(date), get_quarter_end(date)
+	start = max(q_start, getdate(so.amc_start_date or q_start))
+	end = min(q_end, getdate(so.amc_end_date)) if so.amc_end_date else q_end
+	if start > end or frappe.db.exists("Sales Invoice", {
+		"job_id": so.name, "billing_trigger_type": "AMC Quarterly", "docstatus": ["<", 2],
+		"amc_period_from": ["between", [q_start, q_end]],
+	}):
+		return None
+	months = (end.year - start.year) * 12 + end.month - start.month + 1
+	rate = flt(so.monthly_amc_rate)
+	return _draft_pi(
+		so, "AMC Quarterly",
+		[("AMC Quarterly Charges", months, rate, f"AMC {get_quarter(start)} {start} to {end} — {so.name}")],
+		f"AMC {get_quarter(start)}: {start} to {end}",
+		amc_period_from=start, amc_period_to=end, amc_monthly_rate=rate,
+	)
+
+
+def start_amc_after_free_period():
+	"""Daily: free period over -> order to AMC + first quarter's PI."""
+	for name in frappe.get_all("Sales Order", filters={
+		"docstatus": 1, "deployment_status": "Handed Over", "amc_start_date": ["<=", today()],
+	}, pluck="name"):
+		frappe.db.set_value("Sales Order", name, {
+			"deployment_status": "AMC", "amc_active": 1,
+			"status_last_updated": today(), "status_updated_by": "Administrator",
+		})
+		_comment("Sales Order", name, _("AMC started — free maintenance period ended"))
+		raise_amc_quarter_pi(frappe.get_doc("Sales Order", name), today())
+
+
+def maintenance_visit_last_pm_of_quarter(doc, method=None):
+	if doc.visit_type != "Preventive Maintenance" or not doc.job_id or doc.pm_month != "Month 3":
+		return
+	so = frappe.get_doc("Sales Order", doc.job_id)
+	if so.deployment_status == "AMC":
+		raise_amc_quarter_pi(so, doc.mntc_date)
+
+
+def amc_quarter_end():
+	"""Daily, acts on the first day of a quarter: bill the quarter just ended
+	(if the last PM didn't already) and flag orders whose last PM was missed.
+
+	ponytail: only the first day of the quarter — if the scheduler is down that
+	day, run this by hand from the console.
+	"""
+	if getdate(today()) != get_quarter_start(today()):
+		return
+	q_end = get_last_completed_quarter(getdate(today()))[1]
+	last_month_start = getdate(q_end).replace(day=1)
+	for so in frappe.get_all("Sales Order", filters={"docstatus": 1, "deployment_status": "AMC"}, pluck="name"):
+		so = frappe.get_doc("Sales Order", so)
+		raise_amc_quarter_pi(so, q_end)
+		if not frappe.db.exists("Maintenance Visit", {
+			"job_id": so.name, "visit_type": "Preventive Maintenance", "docstatus": 1,
+			"mntc_date": ["between", [last_month_start, q_end]],
+		}):
+			frappe.db.set_value("Sales Order", so.name, {"pm_visit_overdue": 1, "pm_compliance_status": "Overdue"})
+			_comment("Sales Order", so.name, _("Missed PM — no visit in the last month of {0}").format(get_quarter(q_end)))
+			_notify(["SL Service Manager"], f"Missed PM — {so.name} ({get_quarter(q_end)})", "Sales Order", so.name,
+				extra_users=[so.assigned_technician])
+
+
+# --- Row 15: Spares used -> spare parts PI ----------------------------------
+
+SPARE_PARTS_ITEM = "Spare Parts"
+
+
+def maintenance_visit_bill_spares(doc, method=None):
+	if doc.spares_used != "Spares Used" or not doc.job_id:
+		return
+	rows = []
+	for i in (1, 2, 3):
+		name, qty, source = doc.get(f"spare_part_{i}_name"), flt(doc.get(f"spare_part_{i}_qty")), doc.get(f"spare_part_{i}_source")
+		if name and source != "Warranty Replacement":
+			rows.append((SPARE_PARTS_ITEM, qty or 1, 0, name))
+	if not rows:
+		return
+	# Total spares cost goes on the first line; Billing splits/adjusts rates.
+	first = rows[0]
+	rows[0] = (first[0], first[1], flt(doc.total_spares_cost) / first[1] if doc.total_spares_cost else 0, first[3])
+	_draft_pi(frappe.get_doc("Sales Order", doc.job_id), "Spare Parts", rows, f"Spares used on {doc.name}")
+
+
+def ensure_spare_parts_item():
+	if frappe.db.exists("Item", SPARE_PARTS_ITEM):
+		return
+	# Same group / HSN as the other billing-only item (India Compliance needs HSN).
+	like = frappe.db.get_value("Item", "AMC Quarterly Charges", ["item_group", "gst_hsn_code"], as_dict=True) or {}
+	frappe.get_doc({
+		"doctype": "Item", "item_code": SPARE_PARTS_ITEM, "item_name": SPARE_PARTS_ITEM,
+		"item_group": like.get("item_group") or "Services", "gst_hsn_code": like.get("gst_hsn_code"),
+		"stock_uom": "Nos", "is_stock_item": 0,
+	}).insert(ignore_permissions=True)
+
+
+# --- Row 24: next PI raised while previous unpaid -> audit log -------------
+
+
+def sales_invoice_log_previous_unpaid(doc, method=None):
+	unpaid = frappe.get_all("Sales Invoice", filters={
+		"job_id": doc.job_id, "docstatus": 1, "outstanding_amount": [">", 0], "name": ["!=", doc.name],
+	}, pluck="name") if doc.job_id else []
+	if unpaid:
+		doc.add_comment("Info", _("Raised by {0} while earlier invoices were unpaid: {1}").format(
+			frappe.session.user, ", ".join(unpaid)))
+
+
+# --- Row 26: contractor bill approved -> payment task for Billing ----------
+
+
+def purchase_invoice_payment_task(doc, method=None):
+	if doc.bill_type != "Contractor" or not doc.approved_by_manufacturing or not doc.has_value_changed("approved_by_manufacturing"):
+		return
+	from frappe.desk.form.assign_to import _add as assign
+
+	users = _users("SL Billing")
+	if users:
+		assign({
+			"assign_to": users, "doctype": "Purchase Invoice", "name": doc.name,
+			"description": f"Pay contractor bill {doc.name} — {doc.supplier_name or doc.supplier} — {doc.get('job_id') or ''}",
+		}, ignore_permissions=True)
+
+
+def bom_before_validate(doc, method=None):
+	# Cost Allocation is hidden on the form, so its default reaches the server as
+	# the string "100" and ERPNext's cost maths fails on it.
+	doc.cost_allocation_per = flt(doc.cost_allocation_per) or 100
+	# A job's BOM is never the model's template.
+	if doc.get("job_id"):
+		doc.is_default = 0
+
+
+@frappe.whitelist()
+def bom_stock(item_codes):
+	"""Qty in stock (all warehouses) per item, for the BOM's green/red dots."""
+	frappe.has_permission("BOM", "read", throw=True)
+	item_codes = frappe.parse_json(item_codes) or []
+	if not item_codes:
+		return {}
+	rows = frappe.db.sql(
+		"select item_code, sum(actual_qty) from tabBin where item_code in %s group by item_code", [tuple(item_codes)]
+	)
+	return {code: 0 for code in item_codes} | {code: flt(qty) for code, qty in rows}
+
+
+def ensure_reorder_on():
+	"""Lock-In row 4: ERPNext raises a purchase request when stock drops below an
+	item's re-order level — keep that switched on (Stock Settings > Auto Indent)."""
+	frappe.db.set_single_value("Stock Settings", "auto_indent", 1)

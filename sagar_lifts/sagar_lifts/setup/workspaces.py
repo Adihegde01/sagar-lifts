@@ -81,11 +81,11 @@ WORKSPACES = {
 	"SL Manufacturing": (
 		"Sagar Lifts - Manufacturing",
 		[
-			("Quotation", "Quotations"),
 			("Sales Order", "Sales Orders"),
 			("BOM", "Bills of Material"),
 			("Purchase Order", "Purchase Orders"),
-			("Project", "Projects"),
+			# job steps (doc_events.PROJECT_TASKS); the Project itself isn't needed here
+			("Task", "Tasks"),
 		],
 		["Active Orders", "BOMs Pending Components"],
 		["Orders by Status"],
@@ -200,7 +200,7 @@ WORKSPACES = {
 DESK = {
 	"Sagar Lifts Management": ("SL Management", "building", ["SL Call Log"]),
 	"Sagar Lifts - Collection Lead": ("SL Collections", "hand-coins", []),
-	"Sagar Lifts - Billing": ("SL Billing", "receipt", []),
+	"Sagar Lifts - Billing": ("SL Billing", "receipt", ["SL Amount Received by Sales Order"]),
 	"Sagar Lifts - Manufacturing": ("SL Manufacturing", "factory", []),
 	"Sagar Lifts - Stores": ("SL Stores", "package", []),
 	"Sagar Lifts - Dispatch": ("SL Dispatch", "truck", []),
@@ -424,6 +424,7 @@ def boot_session(bootinfo):
 
 def sync_after_migrate():
 	"""Ensure role permissions, CRM fields, print formats, and the standard Dock stay active after migrate."""
+	from sagar_lifts.sagar_lifts.automations import ensure_reorder_on, ensure_spare_parts_item
 	from sagar_lifts.sagar_lifts.setup.deployment_workflow import setup_deployment_workflow
 	from sagar_lifts.sagar_lifts.setup.notifications import setup_notifications
 	from sagar_lifts.sagar_lifts.setup.print_formats import setup_print_formats
@@ -443,6 +444,8 @@ def sync_after_migrate():
 		setup_sales_module_notifications,
 		setup_sales_module_reports,
 		setup_workspaces,
+		ensure_spare_parts_item,
+		ensure_reorder_on,
 	):
 		try:
 			step()

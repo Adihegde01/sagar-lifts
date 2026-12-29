@@ -56,6 +56,7 @@ doctype_js = {
 	"Sales Order": "public/js/sales_order.js",
 	"Sales Invoice": "public/js/sales_invoice.js",
 	"Delivery Note": "public/js/delivery_note.js",
+	"BOM": "public/js/bom.js",
 }
 doctype_list_js = {"Quotation": "public/js/quotation_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -214,13 +215,17 @@ doc_events = {
 	},
 	"Lead": {
 		"before_validate": "sagar_lifts.sagar_lifts.doc_events.lead_before_validate",
-		"on_update": "sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
+		"on_update": [
+			"sagar_lifts.sagar_lifts.doc_events.lead_log_call_comment",
+			"sagar_lifts.sagar_lifts.setup.sales_reminders.followup_set_for_today",
+		],
 	},
 	"Quotation": {
 		"validate": "sagar_lifts.sagar_lifts.doc_events.quotation_ensure_taxes_and_caller",
 		"on_update": [
 			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
 			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",
+			"sagar_lifts.sagar_lifts.setup.sales_reminders.followup_set_for_today",
 		],
 		"before_change": "sagar_lifts.sagar_lifts.doc_events.quotation_guard_won_lost",
 		"before_update_after_submit": [
@@ -230,6 +235,7 @@ doc_events = {
 		"on_update_after_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
 			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",
+			"sagar_lifts.sagar_lifts.setup.sales_reminders.followup_set_for_today",
 		],
 		"on_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.quotation_mark_request_generated",
@@ -273,6 +279,7 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.sales_handoff.sales_order_confirm_opportunity",
 		],
 		"on_cancel": "sagar_lifts.sagar_lifts.sales_handoff.sales_order_unconfirm_opportunity",
+		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.sales_order_on_handover",
 	},
 	"Sales Invoice": {
 		"before_insert": "sagar_lifts.sagar_lifts.doc_events.sales_invoice_set_naming_series",
@@ -291,7 +298,10 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
 		"before_submit": "sagar_lifts.sagar_lifts.doc_events.sales_invoice_require_outstanding_acknowledgement",
-		"on_submit": "sagar_lifts.sagar_lifts.milestone_billing.sales_invoice_sync_milestone_status",
+		"on_submit": [
+			"sagar_lifts.sagar_lifts.milestone_billing.sales_invoice_sync_milestone_status",
+			"sagar_lifts.sagar_lifts.automations.sales_invoice_log_previous_unpaid",
+		],
 		"on_cancel": "sagar_lifts.sagar_lifts.milestone_billing.sales_invoice_sync_milestone_status",
 	},
 	"Payment Entry": {
@@ -318,6 +328,8 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
 		"on_submit": "sagar_lifts.sagar_lifts.doc_events.purchase_invoice_update_order_labour_bills",
+		"on_update": "sagar_lifts.sagar_lifts.automations.purchase_invoice_payment_task",
+		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.purchase_invoice_payment_task",
 		"on_cancel": "sagar_lifts.sagar_lifts.doc_events.purchase_invoice_update_order_labour_bills",
 	},
 	"Maintenance Visit": {
@@ -332,9 +344,20 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.doc_events.maintenance_visit_validate_technician",
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
+		"on_submit": [
+			"sagar_lifts.sagar_lifts.automations.maintenance_visit_last_pm_of_quarter",
+			"sagar_lifts.sagar_lifts.automations.maintenance_visit_bill_spares",
+		],
 	},
 	"Delivery Note": {
 		"validate": "sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
+		"on_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
+		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
+	},
+	"BOM": {
+		"before_validate": "sagar_lifts.sagar_lifts.automations.bom_before_validate",
+		"before_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.bom_update_components_after_submit",
+		"on_submit": "sagar_lifts.sagar_lifts.automations.bom_raise_material_shortfall",
 	},
 	# a closed job step assigns the next one (stage-by-stage notifications)
 	"Task": {
@@ -354,6 +377,8 @@ scheduler_events = {
 		"sagar_lifts.sagar_lifts.tasks.flag_overdue_pm_visits",
 		"sagar_lifts.sagar_lifts.tasks.refresh_invoice_escalation",
 		"sagar_lifts.sagar_lifts.tasks.reopen_expired_quotations",
+		"sagar_lifts.sagar_lifts.automations.start_amc_after_free_period",
+		"sagar_lifts.sagar_lifts.automations.amc_quarter_end",
 	],
 	"cron": {
 		# Daily 09:00 — notify callers of clients due for follow-up today

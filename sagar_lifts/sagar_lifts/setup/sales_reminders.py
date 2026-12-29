@@ -54,8 +54,30 @@ def send_friday_sales_reminders():
 	_send_reminders(FRIDAY_REMINDERS)
 
 
+DAILY_RUN_HOUR = 9  # hooks.scheduler_events cron "0 9 * * *"
+
+
+def _quotation_followup_targets(qtn):
+	targets = {qtn.assigned_caller} if qtn.get("assigned_caller") else set()
+	if not targets:
+		targets.update(
+			frappe.get_all(
+				"ToDo",
+				filters={"reference_type": "Quotation", "reference_name": qtn.name, "status": "Open"},
+				pluck="allocated_to",
+			)
+		)
+	if not targets and qtn.get("owner") and qtn.owner != "Administrator":
+		targets.add(qtn.owner)
+	return {t for t in targets if t and t != "Guest"}
+
+
 def send_daily_caller_followup_notifications():
-	"""Daily notification to each caller listing their Leads & Quotations due for follow-up today."""
+	"""Daily notification to each caller listing the Leads & Quotations whose follow-up is today.
+
+	Only today's: overdue ones have their own "SL Follow Up Overdue" notification,
+	and repeating them here made every day's reminder look the same.
+	"""
 	current_date = today()
 	by_caller = {}
 
@@ -63,78 +85,80 @@ def send_daily_caller_followup_notifications():
 		"Lead",
 		filters={
 			"assigned_caller": ["is", "set"],
-			"next_follow_up_date": ["<=", current_date],
+			"next_follow_up_date": current_date,
 			"status": ["not in", ["Converted", "Do Not Contact"]],
 		},
 		fields=["name", "lead_name", "developer_name", "mobile_no", "next_follow_up_date", "assigned_caller"],
-		order_by="next_follow_up_date asc",
 	)
 	for ld in leads:
-		entry = by_caller.setdefault(ld.assigned_caller, {"leads": [], "quotations": []})
-		entry["leads"].append(ld)
+		by_caller.setdefault(ld.assigned_caller, {"leads": [], "quotations": []})["leads"].append(ld)
 
 	quotations = frappe.get_all(
 		"Quotation",
 		filters={
-			"next_follow_up_date": ["<=", current_date],
+			"next_follow_up_date": current_date,
 			"docstatus": 1,
 			"status": ["not in", ["Won", "Lost", "Ordered", "Cancelled"]],
 		},
 		fields=["name", "customer_name", "party_name", "next_follow_up_date", "assigned_caller", "owner"],
-		order_by="next_follow_up_date asc",
 	)
 	for qtn in quotations:
-		targets = {qtn.assigned_caller} if qtn.assigned_caller else set()
-		if not targets:
-			targets.update(
-				frappe.get_all(
-					"ToDo",
-					filters={"reference_type": "Quotation", "reference_name": qtn.name, "status": "Open"},
-					pluck="allocated_to",
-				)
-			)
-		if not targets and qtn.owner and qtn.owner != "Administrator":
-			targets.add(qtn.owner)
-		for target in targets:
-			if target and target != "Guest":
-				entry = by_caller.setdefault(target, {"leads": [], "quotations": []})
-				entry["quotations"].append(qtn)
+		for target in _quotation_followup_targets(qtn):
+			by_caller.setdefault(target, {"leads": [], "quotations": []})["quotations"].append(qtn)
 
-	can_email = frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1})
 	for caller, items in by_caller.items():
-		total_due = len(items["leads"]) + len(items["quotations"])
-		if not total_due:
-			continue
+		_send_followup_reminder(caller, items["leads"], items["quotations"], current_date)
 
-		lines = [f"<p>You have <b>{total_due}</b> client(s) scheduled for follow-up as of {formatdate(current_date)}:</p>"]
-		if items["leads"]:
-			lines.append("<p><b>Leads:</b></p><ul>")
-			for ld in items["leads"]:
-				label = ld.developer_name or ld.lead_name or ld.name
-				phone = f" ({ld.mobile_no})" if ld.mobile_no else ""
-				lines.append(f"<li>{label}{phone} — Due: {formatdate(ld.next_follow_up_date)} [{ld.name}]</li>")
-			lines.append("</ul>")
-		if items["quotations"]:
-			lines.append("<p><b>Quotations:</b></p><ul>")
-			for qtn in items["quotations"]:
-				label = qtn.customer_name or qtn.party_name or qtn.name
-				lines.append(f"<li>{label} — Due: {formatdate(qtn.next_follow_up_date)} [{qtn.name}]</li>")
-			lines.append("</ul>")
 
-		subject = f"Daily Follow-up Reminder: {total_due} client(s) to contact today"
-		message = "".join(lines)
-		doc_type = "Lead" if items["leads"] else "Quotation"
-		doc_name = items["leads"][0].name if items["leads"] else items["quotations"][0].name
+def _send_followup_reminder(caller, leads, quotations, current_date):
+	total_due = len(leads) + len(quotations)
+	if not total_due:
+		return
 
-		enqueue_create_notification(
-			[caller],
-			{
-				"type": "Alert",
-				"subject": subject,
-				"email_content": message,
-				"document_type": doc_type,
-				"document_name": doc_name,
-			},
-		)
-		if can_email:
-			frappe.sendmail(recipients=[caller], subject=subject, message=message)
+	lines = [f"<p>You have <b>{total_due}</b> client(s) scheduled for follow-up on {formatdate(current_date)}:</p>"]
+	if leads:
+		lines.append("<p><b>Leads:</b></p><ul>")
+		for ld in leads:
+			label = ld.developer_name or ld.lead_name or ld.name
+			phone = f" ({ld.mobile_no})" if ld.mobile_no else ""
+			lines.append(f"<li>{label}{phone} [{ld.name}]</li>")
+		lines.append("</ul>")
+	if quotations:
+		lines.append("<p><b>Quotations:</b></p><ul>")
+		for qtn in quotations:
+			label = qtn.customer_name or qtn.party_name or qtn.name
+			lines.append(f"<li>{label} [{qtn.name}]</li>")
+		lines.append("</ul>")
+
+	subject = f"Daily Follow-up Reminder: {total_due} client(s) to contact today"
+	message = "".join(lines)
+	doc_type = "Lead" if leads else "Quotation"
+	doc_name = leads[0].name if leads else quotations[0].name
+
+	enqueue_create_notification(
+		[caller],
+		{
+			"type": "Alert",
+			"subject": subject,
+			"email_content": message,
+			"document_type": doc_type,
+			"document_name": doc_name,
+		},
+	)
+	if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+		frappe.sendmail(recipients=[caller], subject=subject, message=message)
+
+
+def followup_set_for_today(doc, method=None):
+	"""Follow-up date set to today after the 09:00 run: remind the caller now, not tomorrow."""
+	if str(doc.get("next_follow_up_date") or "") != today() or not doc.has_value_changed("next_follow_up_date"):
+		return
+	if frappe.utils.now_datetime().hour < DAILY_RUN_HOUR:
+		return  # the 09:00 run will include it
+	if doc.doctype == "Lead":
+		if doc.status in ("Converted", "Do Not Contact") or not doc.assigned_caller:
+			return
+		_send_followup_reminder(doc.assigned_caller, [doc], [], today())
+	elif doc.docstatus == 1 and doc.status not in ("Won", "Lost", "Ordered", "Cancelled"):
+		for target in _quotation_followup_targets(doc):
+			_send_followup_reminder(target, [], [doc], today())

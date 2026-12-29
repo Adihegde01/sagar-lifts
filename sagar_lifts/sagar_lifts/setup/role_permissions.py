@@ -119,10 +119,16 @@ CORE_DOCTYPE_GRID = {
 	# Not one of the guide's four core doctypes, but Purchase Order needs at
 	# least this to be usable at all — Section 8.2: Stores raises the PO,
 	# Stores Manager (also SL Stores) approves it; SL Admin has full access.
+	# Manufacturing works its job steps from the Tasks list and closes them
+	# (closing one assigns the next — doc_events.task_assign_next_steps).
+	"Task": {
+		"SL Manufacturing": dict(read=1, write=1),
+	},
 	"Purchase Order": {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Stores": dict(read=1, write=1, create=1, submit=1),
-		"SL Manufacturing": dict(read=1),
+		# raises POs for the job's components; Stores/Admin approve and send them
+		"SL Manufacturing": dict(read=1, write=1, create=1),
 	},
 	# GRN — had zero Custom DocPerm on any SL role before this (no workspace
 	# shortcut either, see workspaces.py), so nobody could open it at all.

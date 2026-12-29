@@ -250,8 +250,23 @@ def task_assignees(order, role):
 	return sorted(u for u in get_users_with_role(role) if u != "Administrator")
 
 
+# Production steps — only New Install (Construction) orders are built (Lock-In
+# row 2: Re-erection / Permanent get no production order).
+PRODUCTION_TASKS = {
+	"Design & BOM", "Procure components (Purchase Orders)", "Frame Fabrication", "Cage Assembly",
+	"Electrical", "Testing", "QC Check", "Ready for Dispatch",
+}
+
+
+def project_task_plan(order):
+	"""PROJECT_TASKS for this order; a step whose predecessor is skipped starts at once."""
+	if order.lift_type == "Construction":
+		return PROJECT_TASKS
+	return [(s, r, None if a in PRODUCTION_TASKS else a) for s, r, a in PROJECT_TASKS if s not in PRODUCTION_TASKS]
+
+
 def create_project_tasks(order, project):
-	for subject, role, after in PROJECT_TASKS:
+	for subject, role, after in project_task_plan(order):
 		task = frappe.get_doc(
 			{"doctype": "Task", "project": project, "subject": subject, "status": "Open",
 			 "description": f"{order.job_name or order.name}: {subject}"}
@@ -275,7 +290,8 @@ def assign_task(order, task, role):
 			add_docshare("Task", task.name, user=user, read=1, write=1, flags={"ignore_share_permission": True})
 	if users:
 		assign(
-			{"assign_to": users, "doctype": "Task", "name": task.name, "description": task.description},
+			{"assign_to": users, "doctype": "Task", "name": task.name,
+			 "description": task.description or f"{order.job_name or order.name}: {task.subject}"},
 			ignore_permissions=True,
 		)
 
@@ -288,7 +304,7 @@ def task_assign_next_steps(doc, method=None):
 	if not sales_order:
 		return
 	order = frappe.get_doc("Sales Order", sales_order)
-	for subject, role, after in PROJECT_TASKS:
+	for subject, role, after in project_task_plan(order):
 		if after != doc.subject:
 			continue
 		for name in frappe.get_all(
@@ -535,7 +551,7 @@ def sales_invoice_set_naming_series(doc, method=None):
 	# Invoice Type decides the series — a PI can never pick up an SL number.
 	if doc.is_return:
 		return
-	doc.naming_series = "SL/.###./.SL_FY." if doc.pi_type == "Tax Invoice" else "PI/.###./.SL_FY."
+	doc.naming_series = "SL/.####./.SL_FY." if doc.pi_type == "Tax Invoice" else "PI/.####./.SL_FY."
 
 
 def sales_invoice_set_collection_defaults(doc, method=None):
@@ -2109,3 +2125,20 @@ def quotation_notify_involved_on_change(doc, method=None):
 		f"Quotation {label} changed by {frappe.utils.get_fullname(frappe.session.user)}",
 		f"Quotation {doc.name} was updated. Changed: {', '.join(changed)}.",
 	)
+
+
+BOM_EDIT_AFTER_SUBMIT_ROLES = {"SL Manufacturing", "SL Admin", "System Manager"}
+
+
+def bom_update_components_after_submit(doc, method=None):
+	"""Manufacturing edits a submitted BOM's components in place (no cancel/amend).
+
+	Re-runs ERPNext's own BOM validation so costs, exploded items and stock qty
+	follow the new components; those derived fields are locked after submit, so
+	the locked-field check is skipped for these roles only. Others keep Frappe's
+	normal "cannot update after submit" block.
+	"""
+	if not BOM_EDIT_AFTER_SUBMIT_ROLES & set(frappe.get_roles()):
+		return
+	doc.validate()
+	doc.flags.ignore_validate_update_after_submit = True
