@@ -39,7 +39,7 @@ NOTIFICATIONS = [
 		"name": "SL New Order - Billing",
 		"document_type": "Sales Order",
 		"event": "Submit",
-		"subject": "New Order Confirmed — Raise Advance PI",
+		"subject": "New Order Confirmed — {{ doc.name }} — Advance PI drafted, review and submit",
 		"recipients": [_role("SL Billing")],
 	},
 	{
@@ -48,7 +48,10 @@ NOTIFICATIONS = [
 		"document_type": "Sales Order",
 		"event": "Submit",
 		"condition": "doc.lift_type == 'Construction'",
-		"subject": "New Production Order — {{ doc.name }}",
+		"subject": "New Production Order — {{ doc.name }} — {{ doc.lift_model }}",
+		"message": "<p>New Install order {{ doc.name }} ({{ doc.job_name or doc.customer_name }}) is confirmed.</p>"
+		"<p>Its Job BOM is drafted from the {{ doc.lift_model }} template — open the order's Manufacturing tab to"
+		" review it. If the model has no template BOM yet, use Create BOM there.</p>",
 		"recipients": [_role("SL Manufacturing")],
 	},
 	{

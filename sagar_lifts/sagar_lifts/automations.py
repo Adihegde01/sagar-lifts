@@ -122,18 +122,43 @@ def sales_order_on_handover(doc, method=None):
 
 
 def _raise_handover_pi(so):
+	_raise_milestone_pi(so, "handover")
+
+
+def _raise_milestone_pi(so, keyword, notify=True):
+	"""Draft PI for the order's milestone whose name contains `keyword` — once."""
 	from sagar_lifts.sagar_lifts.milestone_billing import MILESTONES, make_milestone_invoice
 
 	for n in MILESTONES:
-		if "handover" not in (so.get(f"milestone_{n}_name") or "").lower() or not flt(so.get(f"milestone_{n}_percent")):
+		if keyword not in (so.get(f"milestone_{n}_name") or "").lower() or not flt(so.get(f"milestone_{n}_percent")):
 			continue
 		if frappe.db.exists("Sales Invoice", {"job_id": so.name, "docstatus": ["<", 2], "milestone_number": str(n)}):
-			return
+			return None
 		inv = make_milestone_invoice(so.name, n)
 		inv.flags.ignore_mandatory = True
 		inv.insert(ignore_permissions=True)
-		_notify(["SL Billing"], f"Draft Handover PI {inv.name} created — {so.name}", "Sales Invoice", inv.name)
-		return
+		if notify:
+			_notify(["SL Billing"], f"Draft {so.get(f'milestone_{n}_name')} PI {inv.name} created — {so.name}", "Sales Invoice", inv.name)
+		return inv
+	return None
+
+
+# --- Order confirmed: Advance PI + production order (Lock-In rows 1-2) -----
+
+
+def sales_order_on_confirm(doc, method=None):
+	# Advance billing trigger: Advance % x Contract Value + GST, as a draft PI.
+	# Billing is told by the "SL New Order - Billing" notification.
+	_raise_milestone_pi(doc, "advance", notify=False)
+	# Production order (the job's BOM) for New Install only, copied from the
+	# model's template BOM. No template -> no empty shell; Manufacturing's
+	# "New Production Order" notification asks them to create it.
+	if doc.lift_type == "Construction" and doc.lift_model and frappe.db.get_value(
+		"BOM", {"item": doc.lift_model, "is_default": 1, "docstatus": 1}
+	):
+		from sagar_lifts.sagar_lifts.doc_events import sales_order_create_bom_skeleton
+
+		sales_order_create_bom_skeleton(doc)
 
 
 def _create_maintenance_schedule(so):
@@ -313,3 +338,14 @@ def ensure_reorder_on():
 	"""Lock-In row 4: ERPNext raises a purchase request when stock drops below an
 	item's re-order level — keep that switched on (Stock Settings > Auto Indent)."""
 	frappe.db.set_single_value("Stock Settings", "auto_indent", 1)
+
+
+def delivery_note_require_advance(doc, method=None):
+	"""Lock-In: no dispatch until the advance is received (or Management's
+	dispatch override is approved) — same rule as the order's Mark Dispatched."""
+	if doc.is_return or not doc.get("job_id"):
+		return
+	so = frappe.db.get_value("Sales Order", doc.job_id, ["advance_received", "dispatch_override_approved"], as_dict=True)
+	if so and not (so.advance_received or so.dispatch_override_approved):
+		frappe.throw(_("Advance payment for {0} is not received yet — material can't be dispatched until it is (or Management approves the dispatch override on the order).").format(doc.job_id),
+			title=_("Advance not received"))

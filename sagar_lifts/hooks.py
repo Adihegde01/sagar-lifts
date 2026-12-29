@@ -276,6 +276,7 @@ doc_events = {
 		],
 		"on_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_create_project",
+			"sagar_lifts.sagar_lifts.automations.sales_order_on_confirm",
 			"sagar_lifts.sagar_lifts.sales_handoff.sales_order_confirm_opportunity",
 		],
 		"on_cancel": "sagar_lifts.sagar_lifts.sales_handoff.sales_order_unconfirm_opportunity",
@@ -351,6 +352,7 @@ doc_events = {
 	},
 	"Delivery Note": {
 		"validate": "sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
+		"before_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_require_advance",
 		"on_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
 		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
 	},
