@@ -73,7 +73,11 @@ def bom_raise_material_shortfall(doc, method=None):
 			shortfall.append((row, short))
 	if not shortfall:
 		return
-	default_wh = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	# Stock Settings.default_warehouse isn't on every ERPNext version (UAT lacks it):
+	# read it softly, then fall back to the company's Stores warehouse.
+	default_wh = frappe.get_cached_doc("Stock Settings").get("default_warehouse") or frappe.db.get_value(
+		"Warehouse", {"company": doc.company, "is_group": 0, "warehouse_name": "Stores"}
+	) or frappe.db.get_value("Warehouse", {"company": doc.company, "is_group": 0})
 	mr = frappe.new_doc("Material Request")
 	mr.update({
 		"material_request_type": "Purchase",
@@ -349,3 +353,9 @@ def delivery_note_require_advance(doc, method=None):
 	if so and not (so.advance_received or so.dispatch_override_approved):
 		frappe.throw(_("Advance payment for {0} is not received yet — material can't be dispatched until it is (or Management approves the dispatch override on the order).").format(doc.job_id),
 			title=_("Advance not received"))
+
+
+def bom_unlink_from_order(doc, method=None):
+	"""Deleting a job BOM: clear it from the order's Job BOM first, or the
+	order's link blocks the delete (Create BOM on the order makes a new one)."""
+	frappe.db.set_value("Sales Order", {"job_bom": doc.name}, "job_bom", None, update_modified=False)

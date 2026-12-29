@@ -357,6 +357,7 @@ doc_events = {
 		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
 	},
 	"BOM": {
+		"on_trash": "sagar_lifts.sagar_lifts.automations.bom_unlink_from_order",
 		"before_validate": "sagar_lifts.sagar_lifts.automations.bom_before_validate",
 		"before_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.bom_update_components_after_submit",
 		"on_submit": "sagar_lifts.sagar_lifts.automations.bom_raise_material_shortfall",
