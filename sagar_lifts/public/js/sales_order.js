@@ -322,6 +322,20 @@ frappe.ui.form.on("Sales Order", {
 		}
 		render_incentive_tab(frm);
 
+		// Manufacturing and Accounts fill the order from the final quotation: open
+		// its print in a new tab, to keep beside this form.
+		const quotation = frm.doc.quotation_reference || frm.doc.items?.find((d) => d.prevdoc_docname)?.prevdoc_docname;
+		if (quotation && frappe.model.can_read("Quotation")) {
+			frm.add_custom_button(__("View Quotation"), () => {
+				const params = new URLSearchParams({
+					doctype: "Quotation",
+					name: quotation,
+					format: "Sagar Lifts Quotation",
+				});
+				window.open(`/printview?${params}`, "_blank");
+			});
+		}
+
 		const isMfgUser = ["SL Manufacturing", "SL Admin", "System Manager"].some((r) => frappe.user.has_role(r));
 		if (!frm.is_new() && isMfgUser && frappe.model.can_create("BOM")) {
 			if (frm.doc.job_bom) {

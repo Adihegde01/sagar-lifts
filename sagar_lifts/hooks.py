@@ -222,7 +222,11 @@ doc_events = {
 			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
 			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",
 		],
-		"before_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.quotation_validate_admin_edit_after_submit",
+		"before_change": "sagar_lifts.sagar_lifts.doc_events.quotation_guard_won_lost",
+		"before_update_after_submit": [
+			"sagar_lifts.sagar_lifts.doc_events.quotation_guard_won_lost",
+			"sagar_lifts.sagar_lifts.doc_events.quotation_validate_admin_edit_after_submit",
+		],
 		"on_update_after_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.quotation_sync_caller_assignment",
 			"sagar_lifts.sagar_lifts.doc_events.quotation_notify_involved_on_change",

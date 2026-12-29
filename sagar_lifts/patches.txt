@@ -78,3 +78,4 @@ sagar_lifts.patches.v1_0.role_permissions #2026-11-03 customer makers, bom, mate
 sagar_lifts.patches.v1_0.import_users #2026-11-03 stock@ gets stores
 sagar_lifts.patches.v1_0.photos #2026-11-03 photos tab on challan, PO, GRN, invoice
 sagar_lifts.patches.v1_0.sales_invoice_pi_type_fields #2026-12-22 payment milestones table on Payments tab
+sagar_lifts.patches.v1_0.sales_module_notifications #2026-12-29b notify caller on lead created with caller set; meeting assignee only after approval

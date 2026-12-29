@@ -42,6 +42,14 @@ def _field(fieldname):
 	return {"receiver_by_document_field": fieldname}
 
 
+def _approved_assignee():
+	"""The meeting's assigned person, who must not hear about it before it is approved."""
+	return {
+		"receiver_by_document_field": "assigned_senior",
+		"condition": "doc.meeting_approval_status not in ('Pending Approval', 'Rejected')",
+	}
+
+
 BASE = {
 	"channel": "Email",
 	"send_system_notification": 1,
@@ -66,6 +74,17 @@ NOTIFICATIONS = [
 		"document_type": "Lead",
 		"event": "Value Change",
 		"value_changed": "assigned_caller",
+		"condition": "doc.assigned_caller",
+		"subject": "New Lead Assigned to You — {{ doc.lead_name or doc.name }}",
+		"recipients": [_field("assigned_caller")],
+	},
+	{
+		# Frappe never fires Value Change on insert, so a Lead created with its
+		# caller already set (new form, Scout Report) needs its own New rule.
+		**BASE,
+		"name": "SL New Lead Created for Caller",
+		"document_type": "Lead",
+		"event": "New",
 		"condition": "doc.assigned_caller",
 		"subject": "New Lead Assigned to You — {{ doc.lead_name or doc.name }}",
 		"recipients": [_field("assigned_caller")],
@@ -179,7 +198,7 @@ NOTIFICATIONS = [
 		"value_changed": "meeting_scheduled",
 		"condition": "doc.meeting_scheduled",
 		"subject": "Meeting Scheduled — Prepare — {{ doc.lead_name or doc.name }}",
-		"recipients": [_field("assigned_senior"), _role("SL Sales Admin"), _role("SL Admin")],
+		"recipients": [_approved_assignee(), _role("SL Sales Admin"), _role("SL Admin")],
 	},
 	{
 		**BASE,
@@ -189,7 +208,7 @@ NOTIFICATIONS = [
 		"date_changed": "meeting_date",
 		"days_in_advance": 1,
 		"subject": "Meeting Tomorrow — Prepare — {{ doc.lead_name or doc.name }}",
-		"recipients": [_field("assigned_senior"), _field("assigned_caller")],
+		"recipients": [_approved_assignee(), _field("assigned_caller")],
 	},
 	{
 		**BASE,
@@ -200,7 +219,7 @@ NOTIFICATIONS = [
 		"days_in_advance": 1,
 		"condition": "not doc.meeting_outcome",
 		"subject": "Please Log Meeting Outcome — {{ doc.lead_name or doc.name }}",
-		"recipients": [_field("assigned_senior")],
+		"recipients": [_approved_assignee()],
 	},
 	{
 		**BASE,
@@ -220,7 +239,7 @@ NOTIFICATIONS = [
 		"value_changed": "second_meeting_required",
 		"condition": "doc.second_meeting_required",
 		"subject": "Second Meeting Required — Schedule It — {{ doc.lead_name or doc.name }}",
-		"recipients": [_field("assigned_senior"), _role("SL Sales Supervisor")],
+		"recipients": [_approved_assignee(), _role("SL Sales Supervisor")],
 	},
 	# --- 6.5 Order and Incentive -------------------------------------------
 	{

@@ -1038,9 +1038,9 @@ def quotation_sync_caller_assignment(doc, method=None):
 def _quotation_involved_users(doc):
 	"""Return all users involved in a Quotation (excluding the current actor and Guest)."""
 	users = set()
-	for field in ("assigned_caller", "assigned_senior", "owner"):
-		if doc.get(field):
-			users.add(doc.get(field))
+	for user in (doc.get("assigned_caller"), _visible_meeting_assignee(doc), doc.owner):
+		if user:
+			users.add(user)
 	try:
 		users.update(doc.get_assigned_users())
 	except Exception:
@@ -1068,11 +1068,11 @@ def _quotation_involved_users(doc):
 		ld = frappe.db.get_value(
 			"Lead",
 			lead_name,
-			["assigned_caller", "assigned_senior", "owner", "scout_report_reference"],
+			["assigned_caller", "assigned_senior", "meeting_approval_status", "owner", "scout_report_reference"],
 			as_dict=True,
 		)
 		if ld:
-			for u in (ld.assigned_caller, ld.assigned_senior, ld.owner):
+			for u in (ld.assigned_caller, _visible_meeting_assignee(ld), ld.owner):
 				if u:
 					users.add(u)
 			scout_report = scout_report or ld.scout_report_reference
@@ -1330,6 +1330,13 @@ def log_lead_call(lead, notes, next_follow_up_date=None, lead_quality=None):
 	return {"follow_up_count": call_no}
 
 
+def _visible_meeting_assignee(doc):
+	"""The assigned Senior/Scouter, or None while their meeting still awaits approval."""
+	if doc.get("meeting_approval_status") in ("Pending Approval", "Rejected"):
+		return None
+	return doc.get("assigned_senior")
+
+
 def _notify_lead_meeting(doc):
 	"""Create ToDo and send system + email notification to Assigned Senior for a Lead meeting."""
 	senior = doc.get("assigned_senior")
@@ -1504,6 +1511,7 @@ def approve_lead_meeting(lead, meeting_date, senior=None, notes=None):
 	doc.meeting_scheduled = 1
 	doc.meeting_approval_status = "Approved"
 	doc.meeting_date = meeting_date
+	doc.senior_meeting_date = meeting_date  # the approver may have changed the requested date
 	doc.assigned_senior = assigned
 	doc.save()
 
@@ -1789,9 +1797,24 @@ def request_quotation_revision(quotation, notes):
 				}).insert(ignore_permissions=True)
 
 
+def _check_can_set_won_lost():
+	if frappe.session.user != "Administrator" and not frappe.utils.has_common(
+		frappe.get_roles(), ["SL Admin", "SL Sales Admin", "System Manager"]
+	):
+		frappe.throw(_("Only Admin can set a Quotation as Won or Lost."), frappe.PermissionError)
+
+
+def quotation_guard_won_lost(doc, method=None):
+	"""Only Admin may move a Quotation to Won/Lost, whichever path is used (db_set, ERPNext's
+	declare_enquiry_lost, or a plain save). Won -> Ordered etc. by a Sales Order is not affected."""
+	if doc.status in ("Won", "Lost") and doc.status != frappe.db.get_value("Quotation", doc.name, "status"):
+		_check_can_set_won_lost()
+
+
 @frappe.whitelist()
 def set_quotation_status(quotation, status, reason=None):
-	"""Allow marking a submitted Quotation as Won or Lost (or reopening to Open)."""
+	"""Let Admin mark a submitted Quotation as Won or Lost (or reopen it to Open)."""
+	_check_can_set_won_lost()
 	frappe.has_permission("Quotation", "write", quotation, throw=True)
 	if status not in ("Won", "Lost", "Open"):
 		frappe.throw(_("Invalid Quotation status: {0}").format(status))
@@ -1946,9 +1969,7 @@ def _send_system_and_email_notification(recipients, subject, message, doctype, d
 def _notify_followup_activity(doc, subject, details=""):
 	"""Send both in-app system and email notifications for follow-up activity on Lead or Quotation."""
 	recipients = set()
-	for field in ("assigned_caller", "assigned_senior", "owner"):
-		if doc.get(field):
-			recipients.add(doc.get(field))
+	recipients.update((doc.get("assigned_caller"), _visible_meeting_assignee(doc), doc.owner))
 	recipients.update(doc.get_assigned_users())
 	for role in ("SL Sales Supervisor", "SL Sales Admin"):
 		recipients.update(get_users_with_role(role))

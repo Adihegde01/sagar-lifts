@@ -464,7 +464,9 @@ frappe.ui.form.on("Quotation", {
 			}
 		}
 
-		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Won", "Ordered"].includes(frm.doc.status)) {
+		// Won / Lost is Admin only (also enforced in doc_events.quotation_guard_won_lost)
+		const canSetWonLost = ["SL Admin", "SL Sales Admin", "System Manager"].some((r) => frappe.user.has_role(r));
+		if (canSetWonLost && frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Won", "Ordered"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Set as Won"), () => {
 				frappe.call({
 					method: "sagar_lifts.sagar_lifts.doc_events.set_quotation_status",
@@ -500,6 +502,7 @@ frappe.ui.form.on("Quotation", {
 		if (frm.doc.docstatus === 1 && frm.perm?.[0]?.write && !["Lost", "Ordered"].includes(frm.doc.status)) {
 			setTimeout(() => {
 				frm.remove_custom_button(__("Set as Lost"));
+				if (!canSetWonLost) return;
 				frm.add_custom_button(__("Set as Lost"), () => {
 					const d = new frappe.ui.Dialog({
 						title: __("Set as Lost"),

@@ -23,15 +23,28 @@ SEE_ALL = {
 	"SL Sales",
 }
 
+# An assigned Senior/Scouter sees the record only once the meeting is approved.
+_APPROVED = "ifnull({t}meeting_approval_status, '') not in ('Pending Approval', 'Rejected')"
+LEAD_ASSIGNEE = "(`tabLead`.assigned_senior = {user} and " + _APPROVED.replace("{t}", "`tabLead`.") + ")"
+QUOTATION_ASSIGNEE = "(`tabQuotation`.assigned_senior = {user} and " + _APPROVED.replace("{t}", "`tabQuotation`.") + ")"
+# same, inside a subquery on the other doctype
+SUB_ASSIGNEE = "assigned_senior = {user} and " + _APPROVED.replace("{t}", "")
+# Seniors approve Scouter meetings (doc_events.can_approve_meeting_for_user), so they must be able to open them.
+_WITH_ROLE = "(select parent from `tabHas Role` where parenttype = 'User' and role = '%s')"
+SCOUTER_MEETING = (
+	"(`tab{dt}`.assigned_senior in " + _WITH_ROLE % "SL Scouter"
+	+ " and `tab{dt}`.assigned_senior not in " + _WITH_ROLE % "SL Sales Senior" + ")"
+)
+
 # doctype -> role -> SQL clause; {user} is the escaped session user
 OWN_RECORDS = {
 	"Lead": {
 		"SL Caller": "(`tabLead`.assigned_caller = {user} or `tabLead`.owner = {user})",
-		"SL Scouter": "(`tabLead`.owner = {user} or `tabLead`.assigned_senior = {user} or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
+		"SL Scouter": "(`tabLead`.owner = {user} or " + LEAD_ASSIGNEE + " or `tabLead`.scout_report_reference in (select name from `tabSL Scout Report`"
 		" where scouter_name = {user} or owner = {user}))",
-		"SL Sales Senior": "(`tabLead`.assigned_senior = {user}"
+		"SL Sales Senior": "(" + LEAD_ASSIGNEE + " or " + SCOUTER_MEETING.replace("{dt}", "Lead") +
 		" or `tabLead`.owner = {user}"
-		" or `tabLead`.name in (select party_name from `tabQuotation` where quotation_to = 'Lead' and assigned_senior = {user}))",
+		" or `tabLead`.name in (select party_name from `tabQuotation` where quotation_to = 'Lead' and " + SUB_ASSIGNEE + "))",
 	},
 	"SL Scout Report": {
 		"SL Scouter": "(`tabSL Scout Report`.scouter_name = {user} or `tabSL Scout Report`.owner = {user})",
@@ -42,7 +55,7 @@ OWN_RECORDS = {
 		"SL Scouter": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
 		" or `tabSL Quotation Request`.scout_report_reference in (select name from `tabSL Scout Report` where scouter_name = {user} or owner = {user}))",
 		"SL Sales Senior": "(`tabSL Quotation Request`.requested_by = {user} or `tabSL Quotation Request`.owner = {user}"
-		" or `tabSL Quotation Request`.lead_reference in (select name from `tabLead` where assigned_senior = {user}))",
+		" or `tabSL Quotation Request`.lead_reference in (select name from `tabLead` where " + SUB_ASSIGNEE + "))",
 	},
 	"Quotation": {
 		"SL Caller": "(`tabQuotation`.assigned_caller = {user}"
@@ -50,8 +63,8 @@ OWN_RECORDS = {
 		" or `tabQuotation`.quotation_request in (select name from `tabSL Quotation Request` where requested_by = {user} or owner = {user}"
 		" or lead_reference in (select name from `tabLead` where assigned_caller = {user}))"
 		" or `tabQuotation`.name in (select reference_name from `tabToDo` where reference_type = 'Quotation' and allocated_to = {user} and status != 'Cancelled'))",
-		"SL Sales Senior": "(`tabQuotation`.assigned_senior = {user}"
-		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where assigned_senior = {user})))",
+		"SL Sales Senior": "(" + QUOTATION_ASSIGNEE + " or " + SCOUTER_MEETING.replace("{dt}", "Quotation") +
+		" or (`tabQuotation`.quotation_to = 'Lead' and `tabQuotation`.party_name in (select name from `tabLead` where " + SUB_ASSIGNEE + ")))",
 	},
 	"SL Incentive Record": {
 		role: "{user} in (`tabSL Incentive Record`.scouter_name, `tabSL Incentive Record`.caller_name,"
