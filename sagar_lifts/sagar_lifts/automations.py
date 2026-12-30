@@ -359,3 +359,16 @@ def bom_unlink_from_order(doc, method=None):
 	"""Deleting a job BOM: clear it from the order's Job BOM first, or the
 	order's link blocks the delete (Create BOM on the order makes a new one)."""
 	frappe.db.set_value("Sales Order", {"job_bom": doc.name}, "job_bom", None, update_modified=False)
+
+
+def bom_before_cancel(doc, method=None):
+	"""Cancelling a job BOM must never touch its order: skip the Sales Order
+	back-link (its Job BOM field) — otherwise Frappe offers "Cancel All",
+	which would cancel the order too."""
+	doc.ignore_linked_doctypes = (*(doc.get("ignore_linked_doctypes") or ()), "Sales Order")
+
+
+def bom_set_order_job_bom(doc, method=None):
+	"""The order's Job BOM follows the job's current BOM (e.g. after amend)."""
+	if doc.get("job_id"):
+		frappe.db.set_value("Sales Order", doc.job_id, "job_bom", doc.name, update_modified=False)

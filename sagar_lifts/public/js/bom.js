@@ -1,3 +1,23 @@
+// ERPNext's BOM cost totals write through the global cur_frm; when that isn't
+// this BOM (opened from another form/route) it fails with "Field
+// raw_material_cost not found". Point those writes at the BOM itself.
+if (window.erpnext?.bom && !erpnext.bom.__sl_safe) {
+	erpnext.bom.__sl_safe = true;
+	for (const fn of ["calculate_rm_cost", "calculate_total"]) {
+		const orig = erpnext.bom[fn];
+		erpnext.bom[fn] = function (doc) {
+			const prev = cur_frm;
+			if (prev?.doc === doc) return orig.apply(this, arguments);
+			cur_frm = { set_value: (f, v) => frappe.model.set_value(doc.doctype, doc.name, f, v) };
+			try {
+				return orig.apply(this, arguments);
+			} finally {
+				cur_frm = prev;
+			}
+		};
+	}
+}
+
 // Item to Manufacture is always a lift model, taken from the job's Sales Order.
 async function fill_item_from_job(frm) {
 	if (!frm.doc.job_id || frm.doc.docstatus !== 0) return;
@@ -64,6 +84,8 @@ frappe.ui.form.on("BOM Item", {
 
 frappe.ui.form.on("BOM", {
 	refresh(frm) {
+		// cancelling a job BOM must not offer to cancel its Sales Order
+		frm.ignore_doctypes_on_cancel_all = ["Sales Order"];
 		frm.set_indicator_formatter("item_code", (doc) => {
 			if (doc.original_item && doc.item_code != doc.original_item) return "orange"; // ERPNext: substituted
 			if (doc.__in_stock === undefined) return "";
