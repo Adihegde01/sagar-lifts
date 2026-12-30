@@ -171,6 +171,7 @@ CORE_DOCTYPE_GRID = {
 		"SL Admin": dict(read=1, write=1, create=1, delete=1, submit=1, cancel=1),
 		"SL Manufacturing": dict(read=1, write=1, create=1, submit=1, cancel=1, delete=1),
 		"SL Stores": dict(read=1),
+		"SL Dispatch": dict(read=1),
 		"SL Management": dict(read=1),
 	},
 	# The challan is made from a Material Request picked by name.

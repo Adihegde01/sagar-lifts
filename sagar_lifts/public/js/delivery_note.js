@@ -14,21 +14,28 @@ async function add_rows(frm, rows, is_dupe) {
 	frm.refresh_field("items");
 }
 
+// A job can go out on several challans: each new one fills only what of the
+// job's BOM is still to be sent (BOM qty minus the job's submitted challans).
 async function pull_job_bom(frm) {
 	if (!frm.doc.job_id || frm.doc.docstatus !== 0) return;
-	const { message: so } = await frappe.db.get_value("Sales Order", frm.doc.job_id, "job_bom");
-	if (!so?.job_bom) return;
-	const bom = await frappe.db.get_doc("BOM", so.job_bom);
-	const per_lift = flt(bom.quantity) || 1;
+	const { message } = await frappe.call({
+		method: "sagar_lifts.sagar_lifts.automations.bom_balance_for_challan",
+		args: { job_id: frm.doc.job_id, exclude: frm.is_new() ? null : frm.doc.name },
+	});
+	if (!message?.bom) return;
+	if (!message.rows.length) {
+		frappe.show_alert({ message: __("Everything on BOM {0} is already on earlier challans", [message.bom]), indicator: "orange" });
+		return;
+	}
 	await add_rows(
 		frm,
-		bom.items.map((src) => ({
+		message.rows.map((src) => ({
 			item_code: src.item_code,
-			values: { qty: flt(src.qty) / per_lift, uom: src.uom, conversion_factor: src.conversion_factor },
+			values: { qty: src.qty, uom: src.uom, conversion_factor: src.conversion_factor },
 		})),
 		(row, src) => row.item_code === src.item_code
 	);
-	frappe.show_alert({ message: __("Items filled from BOM {0}", [bom.name]), indicator: "green" });
+	frappe.show_alert({ message: __("Balance of BOM {0} filled — lower quantities or remove rows to send part of it", [message.bom]), indicator: "green" });
 }
 
 frappe.ui.form.on("Delivery Note", {

@@ -66,14 +66,6 @@ NOTIFICATIONS = [
 	},
 	{
 		**BASE,
-		"name": "SL Dispatch Done - Billing",
-		"document_type": "Delivery Note",
-		"event": "Submit",
-		"subject": "Material Dispatched — Raise On Delivery PI",
-		"recipients": [_role("SL Billing")],
-	},
-	{
-		**BASE,
 		"name": "SL Dispatch Done - Dispatch Reminder",
 		"document_type": "Delivery Note",
 		"event": "Submit",
@@ -323,6 +315,8 @@ def setup_notifications():
 	# conditions can't do on every Frappe version — it broke every Sales Invoice
 	# save. Replaced by doc_events.sales_invoice_warn_previous_pi_unpaid.
 	frappe.db.delete("Notification", {"name": "SL Previous PI Unpaid Warning"})
+	# Sent once per job from code now (automations.delivery_note_billing_alert_once).
+	frappe.db.delete("Notification", {"name": "SL Dispatch Done - Billing"})
 	create_notifications(NOTIFICATIONS, update=True)
 	# Hand-built copies from the guide (any name) break every save of their
 	# doctype: frappe.db lookups, or the removed is_contractor_bill field

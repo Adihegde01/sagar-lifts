@@ -97,6 +97,7 @@ WORKSPACES = {
 			("Purchase Receipt", "Purchase Receipts (GRN)"),
 			("Material Request", "Material Requests"),
 			("Delivery Note", "Delivery Notes"),
+			("BOM", "Bills of Material"),
 			("Item", "Items"),
 		],
 		["Purchase Orders Pending Approval"],
@@ -107,6 +108,8 @@ WORKSPACES = {
 		[
 			("Delivery Note", "Delivery Notes"),
 			("Sales Order", "Sales Orders"),
+			# challans are made against the job's BOM
+			("BOM", "Bills of Material"),
 		],
 		["Orders Ready to Dispatch", "Dispatched Awaiting Installation"],
 		["Orders by Status"],

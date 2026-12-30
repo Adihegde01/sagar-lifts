@@ -300,6 +300,7 @@ frappe.ui.form.on("Sales Order", {
 	milestone_4_percent(frm) { recalc_milestones(frm); },
 	milestone_5_percent(frm) { recalc_milestones(frm); },
 	refresh(frm) {
+		show_dispatch_status(frm);
 		const clearDeliveryDateReqd = () => {
 			frm.set_df_property("delivery_date", "reqd", 0);
 			frm.fields_dict.items?.grid?.toggle_reqd("delivery_date", false);
@@ -415,3 +416,30 @@ frappe.ui.form.on("Sales Order", {
 		}
 	},
 });
+
+
+// Dispatch progress of the job's BOM: BOM qty, sent on submitted challans, balance.
+async function show_dispatch_status(frm) {
+	if (frm.doc.docstatus !== 1 || !frm.doc.job_bom) return;
+	const { message: d } = await frappe.call({
+		method: "sagar_lifts.sagar_lifts.automations.job_dispatch_status",
+		args: { job_id: frm.doc.name },
+	});
+	if (!d?.lines?.length) return;
+	const left = d.lines.filter((l) => l.balance > 0).length;
+	const rows = d.lines
+		.map((l) => `<tr><td>${frappe.utils.escape_html(l.item_code)}</td>
+			<td class="text-right">${format_number(l.bom_qty)}</td>
+			<td class="text-right">${format_number(l.sent)}</td>
+			<td class="text-right ${l.balance > 0 ? "text-danger" : "text-success"}">${format_number(l.balance)}</td></tr>`)
+		.join("");
+	frm.dashboard.add_section(
+		`<p class="text-muted">${left ? __("{0} of {1} items still to send", [left, d.lines.length]) : __("Everything sent")}
+			— ${__("BOM")} ${frappe.utils.escape_html(d.bom)} (${__("stock units")})</p>
+		<div style="max-height: 300px; overflow-y: auto"><table class="table table-sm table-bordered">
+		<thead><tr><th>${__("Item")}</th><th class="text-right">${__("BOM Qty")}</th>
+		<th class="text-right">${__("Sent")}</th><th class="text-right">${__("Balance")}</th></tr></thead>
+		<tbody>${rows}</tbody></table></div>`,
+		__("Dispatch")
+	);
+}

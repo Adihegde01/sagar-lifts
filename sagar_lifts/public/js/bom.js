@@ -86,6 +86,11 @@ frappe.ui.form.on("BOM", {
 	refresh(frm) {
 		// cancelling a job BOM must not offer to cancel its Sales Order
 		frm.ignore_doctypes_on_cancel_all = ["Sales Order"];
+		// not used here: costs update on save, the BOM tree browser isn't needed
+		frm.remove_custom_button(__("Update Cost"), __("Actions"));
+		frm.remove_custom_button(__("Browse BOM"), __("Actions"));
+		// production runs on the job's tasks, not ERPNext Work Orders
+		frm.remove_custom_button(__("Work Order"), __("Create"));
 		frm.set_indicator_formatter("item_code", (doc) => {
 			if (doc.original_item && doc.item_code != doc.original_item) return "orange"; // ERPNext: substituted
 			if (doc.__in_stock === undefined) return "";

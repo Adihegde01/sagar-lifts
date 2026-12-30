@@ -103,16 +103,19 @@ def bom_raise_material_shortfall(doc, method=None):
 
 
 def delivery_note_signed_challan(doc, method=None):
+	# Installation starts once everything on the BOM is sent and every challan is signed.
 	if not (doc.job_id and doc.signed_challan_received and doc.has_value_changed("signed_challan_received")):
 		return
 	if frappe.db.get_value("Sales Order", doc.job_id, "deployment_status") != "Dispatched":
+		return
+	if not _job_fully_dispatched_and_signed(doc.job_id):
 		return
 	frappe.db.set_value("Sales Order", doc.job_id, {
 		"deployment_status": "Installation",
 		"status_last_updated": today(),
 		"status_updated_by": frappe.session.user,
 	})
-	_comment("Sales Order", doc.job_id, _("Moved to Installation — signed challan received on {0}").format(doc.name))
+	_comment("Sales Order", doc.job_id, _("Moved to Installation — all material sent and every challan signed (last: {0})").format(doc.name))
 
 
 # --- Row 9: Handover -> Handover PI + Maintenance Schedule -----------------
@@ -372,3 +375,86 @@ def bom_set_order_job_bom(doc, method=None):
 	"""The order's Job BOM follows the job's current BOM (e.g. after amend)."""
 	if doc.get("job_id"):
 		frappe.db.set_value("Sales Order", doc.job_id, "job_bom", doc.name, update_modified=False)
+
+
+# --- Several challans per job BOM (SL Dispatch) ----------------------------
+
+
+def _dispatch_lines(job_id, exclude=None):
+	"""Per BOM item (stock UOM): BOM qty, sent on the job's submitted challans
+	(returns count back), balance. None when the job has no BOM."""
+	bom_name = frappe.db.get_value("Sales Order", job_id, "job_bom")
+	if not bom_name:
+		return None
+	bom = frappe.get_doc("BOM", bom_name)
+	sent = dict(frappe.db.sql(
+		"""select i.item_code, sum(i.stock_qty) from `tabDelivery Note Item` i
+		join `tabDelivery Note` d on d.name = i.parent
+		where d.job_id = %s and d.docstatus = 1 and d.name != %s group by i.item_code""",
+		(job_id, exclude or ""),
+	))
+	per_lift = flt(bom.quantity) or 1
+	lines = {}
+	for r in bom.items:  # the same item may sit on two BOM lines
+		line = lines.setdefault(r.item_code, {"item_code": r.item_code, "uom": r.uom,
+			"conversion_factor": flt(r.conversion_factor) or 1, "bom_qty": 0})
+		line["bom_qty"] += flt(r.stock_qty) / per_lift
+	for line in lines.values():
+		line["sent"] = flt(sent.get(line["item_code"]))
+		line["balance"] = max(line["bom_qty"] - line["sent"], 0)
+	return {"bom": bom.name, "lines": list(lines.values())}
+
+
+@frappe.whitelist()
+def bom_balance_for_challan(job_id, exclude=None):
+	"""Rows for a new challan: what of the job's BOM is still to be sent."""
+	frappe.has_permission("Delivery Note", "create", throw=True)
+	d = _dispatch_lines(job_id, exclude)
+	if not d:
+		return {}
+	rows = [{"item_code": l["item_code"], "qty": l["balance"] / l["conversion_factor"],
+		"uom": l["uom"], "conversion_factor": l["conversion_factor"]} for l in d["lines"] if l["balance"] > 0]
+	return {"bom": d["bom"], "rows": rows}
+
+
+@frappe.whitelist()
+def job_dispatch_status(job_id):
+	"""BOM qty / sent / balance per item, shown on the Sales Order."""
+	frappe.has_permission("Sales Order", "read", doc=job_id, throw=True)
+	return _dispatch_lines(job_id)
+
+
+def delivery_note_check_bom_qty(doc, method=None):
+	"""A challan can't take an item past its BOM quantity (items not on the BOM
+	are allowed)."""
+	if doc.is_return or not doc.get("job_id"):
+		return
+	d = _dispatch_lines(doc.job_id, exclude=doc.name)
+	if not d:
+		return
+	on_this = {}
+	for row in doc.items:
+		on_this[row.item_code] = on_this.get(row.item_code, 0) + flt(row.stock_qty or flt(row.qty) * (flt(row.conversion_factor) or 1))
+	over = [
+		_("{0}: {1} on this challan, only {2} left of {3} on BOM {4}").format(
+			l["item_code"], on_this[l["item_code"]], l["balance"], l["bom_qty"], d["bom"])
+		for l in d["lines"] if on_this.get(l["item_code"], 0) > l["balance"] + 1e-6
+	]
+	if over:
+		frappe.throw("<br>".join(over), title=_("More than the BOM quantity"))
+
+
+def _job_fully_dispatched_and_signed(job_id):
+	d = _dispatch_lines(job_id)
+	if d and any(l["balance"] > 1e-6 for l in d["lines"]):
+		return False
+	return not frappe.db.exists("Delivery Note", {"job_id": job_id, "docstatus": 1, "is_return": 0, "signed_challan_received": 0})
+
+
+def delivery_note_billing_alert_once(doc, method=None):
+	"""Billing's "raise On Delivery PI" alert: once per job — on its first challan."""
+	if doc.is_return:
+		return
+	if doc.get("job_id") and frappe.db.count("Delivery Note", {"job_id": doc.job_id, "docstatus": 1, "is_return": 0}) > 1:
+		return
+	_notify(["SL Billing"], f"Material Dispatched — Raise On Delivery PI — {doc.get('job_id') or doc.name} ({doc.name})", "Delivery Note", doc.name)
