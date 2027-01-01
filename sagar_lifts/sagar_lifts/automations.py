@@ -513,3 +513,65 @@ def delivery_note_billing_alert_once(doc, method=None):
 	if doc.get("job_id") and frappe.db.count("Delivery Note", {"job_id": doc.job_id, "docstatus": 1, "is_return": 0}) > 1:
 		return
 	_notify(["SL Billing"], f"Material Dispatched — Raise On Delivery PI — {doc.get('job_id') or doc.name} ({doc.name})", "Delivery Note", doc.name)
+
+
+# --- E-way bill on challans: Accounts decides (Lock-In) ----------------------
+
+EWAY_BILL_DECIDERS = {"SL Billing", "SL Admin", "System Manager"}
+
+
+def _eway_threshold():
+	return flt(frappe.get_cached_doc("GST Settings").get("e_waybill_threshold")) or 50000
+
+
+def delivery_note_eway_bill(doc, method=None):
+	"""validate: only Accounts sets the decision; the Required tick follows it."""
+	if doc.has_value_changed("eway_bill_decision") and (doc.eway_bill_decision or not doc.is_new()):
+		if not EWAY_BILL_DECIDERS & set(frappe.get_roles()):
+			frappe.throw(_("Only the Accounts team (SL Billing) can decide whether an E-Way Bill is needed."),
+				frappe.PermissionError)
+	doc.eway_bill_required = 1 if doc.eway_bill_decision == "Required" else 0
+
+
+def delivery_note_eway_bill_before_submit(doc, method=None):
+	if doc.is_return or flt(doc.base_grand_total) < _eway_threshold():
+		return
+	if not doc.eway_bill_decision:
+		frappe.throw(_("Challan value {0} is at or above the e-way bill threshold ({1}). The Accounts team must set the E-Way Bill Decision before it is dispatched.").format(
+			frappe.format_value(doc.base_grand_total, {"fieldtype": "Currency"}), frappe.format_value(_eway_threshold(), {"fieldtype": "Currency"})),
+			title=_("E-Way Bill decision needed"))
+	if doc.eway_bill_decision == "Required" and not (doc.eway_bill_number or doc.get("ewaybill")):
+		frappe.throw(_("Accounts marked an E-Way Bill as required — enter the E-Way Bill Number before dispatch."),
+			title=_("E-Way Bill missing"))
+
+
+def delivery_note_eway_bill_alert(doc, method=None):
+	"""on_update: tell Accounts when a challan needs their e-way bill decision."""
+	if doc.docstatus or doc.is_return or doc.eway_bill_decision or flt(doc.base_grand_total) < _eway_threshold():
+		return
+	if not (doc.flags.in_insert or doc.has_value_changed("base_grand_total")):
+		return
+	_notify(["SL Billing"], f"E-Way Bill decision needed — challan {doc.name} ({doc.get('job_id') or doc.customer_name}), value {frappe.format_value(doc.base_grand_total, {'fieldtype': 'Currency'})}",
+		"Delivery Note", doc.name)
+
+
+# --- Signed challan return (Lock-In): Dispatch uploads it from site ---------
+
+SIGNED_CHALLAN_ROLES = {"SL Dispatch", "SL Admin", "System Manager"}
+
+
+def delivery_note_signed_challan_check(doc, method=None):
+	"""Signed Challan Received needs the uploaded signed copy, the delivery
+	executive and the date, and is ticked by Dispatch. The order moves to
+	Installation only when every challan is signed (delivery_note_signed_challan)."""
+	if not (doc.signed_challan_received and doc.has_value_changed("signed_challan_received")):
+		return
+	if not SIGNED_CHALLAN_ROLES & set(frappe.get_roles()):
+		frappe.throw(_("Only the Dispatch team can mark a signed challan as received."), frappe.PermissionError)
+	missing = [label for field, label in (("signed_challan_copy", _("Signed Challan (Upload)")),
+		("delivery_executive", _("Delivery Executive")), ("signed_challan_date", _("Signed Challan Received Date")))
+		if not doc.get(field)]
+	if missing:
+		frappe.throw(_("Before marking the signed challan received, fill in: {0}").format(", ".join(missing)),
+			title=_("Signed challan incomplete"))
+	doc.signed_challan_scanned = 1

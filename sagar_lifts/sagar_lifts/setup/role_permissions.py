@@ -186,7 +186,8 @@ CORE_DOCTYPE_GRID = {
 		# Not in the guide's own grid (Section 5 flags this) — added Read-only
 		# to match Management's read-only pattern everywhere else.
 		"SL Management": dict(read=1),
-		"SL Billing": dict(read=1),
+		# write: Accounts sets the E-Way Bill Decision / number on challans
+		"SL Billing": dict(read=1, write=1),
 		"SL Sales": dict(read=1),
 		"SL Manufacturing": dict(read=1),
 		"SL Stores": dict(read=1, write=1, create=1),

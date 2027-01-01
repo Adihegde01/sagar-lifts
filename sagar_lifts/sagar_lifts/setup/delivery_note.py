@@ -155,11 +155,21 @@ CUSTOM_FIELDS = {
 			"insert_after": "transport_cost",
 		},
 		{
+			# Accounts' call (SL Billing / SL Admin only — automations.delivery_note_eway_bill).
+			"fieldname": "eway_bill_decision",
+			"label": "E-Way Bill Decision (Accounts)",
+			"fieldtype": "Select",
+			"options": "\nRequired\nNot Required",
+			"description": "At or above the GST e-way bill threshold Accounts must decide before the challan is submitted",
+			"insert_after": "sl_eway_bill_section",
+		},
+		{
 			"fieldname": "eway_bill_required",
 			"label": "E-Way Bill Required",
 			"fieldtype": "Check",
-			"description": "Required above the GST threshold — accounts team to confirm and enter",
-			"insert_after": "sl_eway_bill_section",
+			"read_only": 1,
+			"description": "Follows the Accounts decision",
+			"insert_after": "eway_bill_decision",
 		},
 		{
 			"fieldname": "eway_bill_number",
@@ -261,6 +271,7 @@ CUSTOM_FIELDS = {
 			"label": "Signed Challan Received Date",
 			"fieldtype": "Date",
 			"allow_on_submit": 1,
+			"mandatory_depends_on": "signed_challan_received",
 			"insert_after": "signed_challan_received",
 		},
 		{
@@ -279,9 +290,28 @@ CUSTOM_FIELDS = {
 			"insert_after": "received_by_our_team",
 		},
 		{
+			# the signed copy itself (photo / scan from site) — needed before
+			# Signed Challan Received can be ticked
+			"fieldname": "signed_challan_copy",
+			"label": "Signed Challan (Upload)",
+			"fieldtype": "Attach",
+			"allow_on_submit": 1,
+			"mandatory_depends_on": "signed_challan_received",
+			"insert_after": "signed_challan_scanned",
+		},
+		{
+			"fieldname": "delivery_executive",
+			"label": "Delivery Executive",
+			"fieldtype": "Data",
+			"allow_on_submit": 1,
+			"mandatory_depends_on": "signed_challan_received",
+			"description": "Who delivered the material and brought the signed copy back",
+			"insert_after": "signed_challan_copy",
+		},
+		{
 			"fieldname": "sl_signed_challan_col",
 			"fieldtype": "Column Break",
-			"insert_after": "signed_challan_scanned",
+			"insert_after": "delivery_executive",
 		},
 		{
 			"fieldname": "signed_by_at_site",

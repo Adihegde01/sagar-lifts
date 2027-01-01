@@ -354,8 +354,15 @@ doc_events = {
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 			"sagar_lifts.sagar_lifts.automations.delivery_note_check_bom_qty",
+			"sagar_lifts.sagar_lifts.automations.delivery_note_eway_bill",
+			"sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan_check",
 		],
-		"before_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_require_advance",
+		"before_update_after_submit": "sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan_check",
+		"on_update": "sagar_lifts.sagar_lifts.automations.delivery_note_eway_bill_alert",
+		"before_submit": [
+			"sagar_lifts.sagar_lifts.automations.delivery_note_require_advance",
+			"sagar_lifts.sagar_lifts.automations.delivery_note_eway_bill_before_submit",
+		],
 		"on_submit": [
 			"sagar_lifts.sagar_lifts.automations.delivery_note_signed_challan",
 			"sagar_lifts.sagar_lifts.automations.delivery_note_billing_alert_once",
