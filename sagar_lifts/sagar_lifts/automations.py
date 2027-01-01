@@ -57,22 +57,66 @@ def _draft_pi(so, trigger, rows, remarks, **fields):
 	return inv
 
 
-# --- Row 3: Production BOM approved -> stock check -> Material Request ------
+# --- Row 3: BOM checked against stock -> purchase request -> BOM submitted --
 
 
-def bom_raise_material_shortfall(doc, method=None):
-	if not doc.get("job_id"):  # model template BOMs aren't built; only a job's BOM is
-		return
-	shortfall = []
+def _bom_shortfall(doc):
+	"""Stock items the BOM is short of: {item_code: (short qty, stock uom)}.
+	# ponytail: counts all stock on hand, even if another job's BOM needs it too;
+	# reserve stock per job if two jobs start competing for the same items.
+	"""
+	needed, uom = {}, {}
 	for row in doc.items:
-		if not frappe.db.get_value("Item", row.item_code, "is_stock_item"):
-			continue
-		in_stock = flt(frappe.db.sql("select sum(projected_qty) from tabBin where item_code=%s", row.item_code)[0][0])
-		short = flt(row.stock_qty) - max(in_stock, 0)
-		if short > 0:
-			shortfall.append((row, short))
-	if not shortfall:
+		if frappe.get_cached_value("Item", row.item_code, "is_stock_item"):
+			needed[row.item_code] = needed.get(row.item_code, 0) + (flt(row.stock_qty) or flt(row.qty) * (flt(row.conversion_factor) or 1))
+			uom[row.item_code] = row.stock_uom
+	stock = _stock_on_hand(list(needed))
+	return {
+		code: (flt(qty - max(stock[code], 0), 3), uom[code])
+		for code, qty in needed.items() if flt(qty - max(stock[code], 0), 3) > 0
+	}
+
+
+def bom_require_stock(doc, method=None):
+	"""A job's BOM can't be submitted while any item is short (client 2027-01):
+	Manufacturing requests the material first. Model templates have no job."""
+	if not doc.get("job_id"):
 		return
+	short = _bom_shortfall(doc)
+	if not short:
+		return
+	lines = "".join(
+		f"<li>{frappe.utils.escape_html(code)} — {qty:g} {uom or ''}</li>" for code, (qty, uom) in list(short.items())[:15]
+	)
+	more = f"<p>+ {len(short) - 15} more</p>" if len(short) > 15 else ""
+	frappe.throw(
+		_("{0} item(s) are not in stock, so this BOM can't be submitted yet. Use <b>Request Material</b>, then submit once the material is received.").format(len(short))
+		+ f"<ul>{lines}</ul>{more}",
+		title=_("Items not in stock"),
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def request_bom_material(bom):
+	"""Draft purchase request for what a draft job BOM is short of, less what was
+	already requested for it and not yet received."""
+	doc = frappe.get_doc("BOM", bom)
+	doc.check_permission("write")
+	if doc.docstatus != 0 or not doc.get("job_id"):
+		frappe.throw(_("Material is requested from a job's draft BOM only"))
+	pending = dict(frappe.db.sql(
+		"""select i.item_code, sum(greatest(i.stock_qty - i.received_qty, 0))
+		from `tabMaterial Request Item` i join `tabMaterial Request` m on m.name = i.parent
+		where i.bom_no = %s and m.docstatus < 2 and m.status != 'Stopped' group by i.item_code""",
+		doc.name,
+	))
+	rows = []
+	for code, (qty, uom) in _bom_shortfall(doc).items():
+		qty = flt(qty - flt(pending.get(code)), 3)
+		if qty > 0:
+			rows.append((code, qty, uom))
+	if not rows:
+		return None
 	# Stock Settings.default_warehouse isn't on every ERPNext version (UAT lacks it):
 	# read it softly, then fall back to the company's Stores warehouse.
 	default_wh = frappe.get_cached_doc("Stock Settings").get("default_warehouse") or frappe.db.get_value(
@@ -85,18 +129,19 @@ def bom_raise_material_shortfall(doc, method=None):
 		"schedule_date": add_days(today(), 7),
 		"set_warehouse": default_wh,
 	})
-	for row, short in shortfall:
+	for code, qty, uom in rows:
 		mr.append("items", {
-			"item_code": row.item_code,
-			"qty": short,
-			"uom": row.stock_uom,
+			"item_code": code,
+			"qty": qty,
+			"uom": uom,
 			"schedule_date": mr.schedule_date,
 			"warehouse": default_wh,
 			"bom_no": doc.name,
 		})
 	mr.insert(ignore_permissions=True)
-	mr.add_comment("Info", _("Shortfall for BOM {0} ({1})").format(doc.name, doc.get("job_id") or doc.item))
+	mr.add_comment("Info", _("Shortfall for BOM {0} ({1})").format(doc.name, doc.job_id))
 	_notify(["SL Stores"], f"Material Request {mr.name} — stock short for BOM {doc.name}", "Material Request", mr.name)
+	return {"name": mr.name, "items": len(rows)}
 
 
 # --- Row 7: Signed challan returned -> order moves to Installation ---------
@@ -155,17 +200,24 @@ def _raise_milestone_pi(so, keyword, notify=True):
 
 def sales_order_on_confirm(doc, method=None):
 	# Advance billing trigger: Advance % x Contract Value + GST, as a draft PI.
-	# Billing is told by the "SL New Order - Billing" notification.
-	_raise_milestone_pi(doc, "advance", notify=False)
+	pi = _raise_milestone_pi(doc, "advance", notify=False)
 	# Production order (the job's BOM) for New Install only, copied from the
-	# model's template BOM. No template -> no empty shell; Manufacturing's
-	# "New Production Order" notification asks them to create it.
+	# model's template BOM. No template -> no empty shell; Manufacturing uses Create BOM.
 	if doc.lift_type == "Construction" and doc.lift_model and frappe.db.get_value(
 		"BOM", {"item": doc.lift_model, "is_default": 1, "docstatus": 1}
 	):
 		from sagar_lifts.sagar_lifts.doc_events import sales_order_create_bom_skeleton
 
 		sales_order_create_bom_skeleton(doc)
+	# Bell alerts from code, not Notification docs: a Notification sends its email
+	# first, and when that fails (no outgoing email account) the bell alert is lost.
+	job = doc.job_name or doc.customer_name
+	_notify(["SL Billing"], f"New Order Confirmed — {doc.name} ({job}) — "
+		+ (f"Advance PI {pi.name} drafted, review and submit" if pi else "raise the Advance PI"), "Sales Order", doc.name)
+	bom = frappe.db.get_value("Sales Order", doc.name, "job_bom")
+	_notify(["SL Manufacturing"], f"New Order Confirmed — {doc.name} ({job}) — {doc.lift_model or doc.lift_type or ''}"
+		+ (f" — Job BOM {bom} drafted, review it" if bom else " — use Create BOM on the order" if doc.lift_type == "Construction" else ""),
+		"Sales Order", doc.name)
 
 
 def _create_maintenance_schedule(so):
@@ -332,7 +384,10 @@ def bom_before_validate(doc, method=None):
 def bom_stock(item_codes):
 	"""Qty in stock (all warehouses) per item, for the BOM's green/red dots."""
 	frappe.has_permission("BOM", "read", throw=True)
-	item_codes = frappe.parse_json(item_codes) or []
+	return _stock_on_hand(frappe.parse_json(item_codes) or [])
+
+
+def _stock_on_hand(item_codes):
 	if not item_codes:
 		return {}
 	rows = frappe.db.sql(

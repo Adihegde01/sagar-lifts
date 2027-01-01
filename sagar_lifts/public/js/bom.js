@@ -82,21 +82,49 @@ frappe.ui.form.on("BOM Item", {
 	qty: warn_if_short,
 });
 
+// A job's BOM can't be submitted while items are short (server: bom_require_stock).
+function add_request_button(frm) {
+	if (frm.is_new() || frm.doc.docstatus !== 0 || !frm.doc.job_id || !frm.perm[0]?.write) return;
+	frm.add_custom_button(__("Request Material"), async () => {
+		if (frm.is_dirty()) await frm.save();
+		const { message } = await frappe.call({
+			method: "sagar_lifts.sagar_lifts.automations.request_bom_material",
+			args: { bom: frm.doc.name },
+			freeze: true,
+		});
+		frappe.msgprint(
+			message
+				? __("Purchase request {0} created for {1} item(s). Submit this BOM once the material is received.", [
+						frappe.utils.get_form_link("Material Request", message.name, true), message.items,
+				  ])
+				: __("Nothing to request: every item is in stock or already requested.")
+		);
+	});
+}
+
+// Not used here: costs update on save, the BOM tree browser isn't needed, and
+// production runs on the job's tasks, not ERPNext Work Orders.
+function hide_unused_buttons(frm) {
+	frm.remove_custom_button(__("Update Cost"), __("Actions"));
+	frm.remove_custom_button(__("Browse BOM"), __("Actions"));
+	frm.remove_custom_button(__("Work Order"), __("Create"));
+}
+
 frappe.ui.form.on("BOM", {
 	refresh(frm) {
 		// cancelling a job BOM must not offer to cancel its Sales Order
 		frm.ignore_doctypes_on_cancel_all = ["Sales Order"];
-		// not used here: costs update on save, the BOM tree browser isn't needed
-		frm.remove_custom_button(__("Update Cost"), __("Actions"));
-		frm.remove_custom_button(__("Browse BOM"), __("Actions"));
-		// production runs on the job's tasks, not ERPNext Work Orders
-		frm.remove_custom_button(__("Work Order"), __("Create"));
+		hide_unused_buttons(frm);
+		// again once ERPNext's own refresh work (some versions add these late) is done
+		frappe.after_ajax(() => hide_unused_buttons(frm));
+		setTimeout(() => hide_unused_buttons(frm), 300);
 		frm.set_indicator_formatter("item_code", (doc) => {
 			if (doc.original_item && doc.item_code != doc.original_item) return "orange"; // ERPNext: substituted
 			if (doc.__in_stock === undefined) return "";
 			return doc.__in_stock >= needed(doc) ? "green" : "red";
 		});
 		load_stock(frm);
+		add_request_button(frm);
 	},
 	item(frm) {
 		fill_components_from_template(frm);

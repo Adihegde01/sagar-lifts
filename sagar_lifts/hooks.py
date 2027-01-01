@@ -367,10 +367,8 @@ doc_events = {
 		"before_validate": "sagar_lifts.sagar_lifts.automations.bom_before_validate",
 		"before_update_after_submit": "sagar_lifts.sagar_lifts.doc_events.bom_update_components_after_submit",
 		"before_cancel": "sagar_lifts.sagar_lifts.automations.bom_before_cancel",
-		"on_submit": [
-			"sagar_lifts.sagar_lifts.automations.bom_set_order_job_bom",
-			"sagar_lifts.sagar_lifts.automations.bom_raise_material_shortfall",
-		],
+		"before_submit": "sagar_lifts.sagar_lifts.automations.bom_require_stock",
+		"on_submit": "sagar_lifts.sagar_lifts.automations.bom_set_order_job_bom",
 	},
 	# a closed job step assigns the next one (stage-by-stage notifications)
 	"Task": {

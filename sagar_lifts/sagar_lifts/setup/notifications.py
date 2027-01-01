@@ -36,26 +36,6 @@ NOTIFICATIONS = [
 	# --- Event-based notifications ---------------------------------------
 	{
 		**BASE,
-		"name": "SL New Order - Billing",
-		"document_type": "Sales Order",
-		"event": "Submit",
-		"subject": "New Order Confirmed — {{ doc.name }} — Advance PI drafted, review and submit",
-		"recipients": [_role("SL Billing")],
-	},
-	{
-		**BASE,
-		"name": "SL New Order - Manufacturing",
-		"document_type": "Sales Order",
-		"event": "Submit",
-		"condition": "doc.lift_type == 'Construction'",
-		"subject": "New Production Order — {{ doc.name }} — {{ doc.lift_model }}",
-		"message": "<p>New Install order {{ doc.name }} ({{ doc.job_name or doc.customer_name }}) is confirmed.</p>"
-		"<p>Its Job BOM is drafted from the {{ doc.lift_model }} template — open the order's Manufacturing tab to"
-		" review it. If the model has no template BOM yet, use Create BOM there.</p>",
-		"recipients": [_role("SL Manufacturing")],
-	},
-	{
-		**BASE,
 		"name": "SL Advance Received - Dispatch",
 		"document_type": "Sales Order",
 		"event": "Value Change",
@@ -316,7 +296,7 @@ def setup_notifications():
 	# save. Replaced by doc_events.sales_invoice_warn_previous_pi_unpaid.
 	frappe.db.delete("Notification", {"name": "SL Previous PI Unpaid Warning"})
 	# Sent once per job from code now (automations.delivery_note_billing_alert_once).
-	frappe.db.delete("Notification", {"name": "SL Dispatch Done - Billing"})
+	frappe.db.delete("Notification", {"name": ["in", ["SL Dispatch Done - Billing", "SL New Order - Billing", "SL New Order - Manufacturing"]]})
 	create_notifications(NOTIFICATIONS, update=True)
 	# Hand-built copies from the guide (any name) break every save of their
 	# doctype: frappe.db lookups, or the removed is_contractor_bill field
