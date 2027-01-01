@@ -443,3 +443,17 @@ async function show_dispatch_status(frm) {
 		__("Dispatch")
 	);
 }
+
+
+// Address & Contact tab copies of the contact's number and email (saved copies
+// are set server-side; this keeps them in step while editing).
+frappe.ui.form.on("Sales Order", {
+	contact_mobile: copy_contact,
+	contact_phone: copy_contact,
+	contact_email: copy_contact,
+});
+function copy_contact(frm) {
+	if (frm.doc.docstatus !== 0) return;
+	frm.set_value("sl_ac_contact_number", frm.doc.contact_mobile || frm.doc.contact_phone || "");
+	frm.set_value("sl_ac_contact_email", frm.doc.contact_email || "");
+}

@@ -246,6 +246,7 @@ doc_events = {
 	"Sales Order": {
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_job_number",
+			"sagar_lifts.sagar_lifts.doc_events.sales_order_copy_contact",
 			"sagar_lifts.sagar_lifts.milestone_billing.sales_order_sync_milestone_status",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_collection_lead",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_same_collection_lead",
@@ -266,6 +267,7 @@ doc_events = {
 		# never actually fill in during real use. Confirmed live — see commit.
 		"before_update_after_submit": [
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_job_number",
+			"sagar_lifts.sagar_lifts.doc_events.sales_order_copy_contact",
 			"sagar_lifts.sagar_lifts.milestone_billing.sales_order_sync_milestone_status",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_validate_contract_value",
 			"sagar_lifts.sagar_lifts.doc_events.sales_order_set_amc_start_date",
@@ -315,6 +317,7 @@ doc_events = {
 	},
 	"Purchase Order": {
 		"validate": [
+			"sagar_lifts.sagar_lifts.doc_events.purchase_order_set_job_id",
 			"sagar_lifts.sagar_lifts.doc_events.purchase_order_stamp_approval",
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],

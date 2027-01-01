@@ -39,7 +39,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Select",
 			"options": "\nDraft\nPending Approval\nApproved\nOrdered",
 			"description": "Workflow state field — PO Approval workflow",
-			"insert_after": "bill_type",
+			"insert_after": "job_name",
 		},
 		# --- Sagar Lifts Procurement tab (between Details and Address & Contact)
 		{
@@ -49,13 +49,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "item_wise_tax_details",
 		},
 		{
+			# on Details, under Bill Type; filled from the PO's purchase request
+			# (doc_events.purchase_order_set_job_id) when blank
 			"fieldname": "job_id",
-			"label": "Linked Sales Order",
+			"label": "Job ID",
 			"fieldtype": "Link",
 			"options": "Sales Order",
 			"in_standard_filter": 1,
 			"description": "The lift/deployment this PO is for — contractor labour or material for that job",
-			"insert_after": "sl_procurement_tab",
+			"insert_after": "bill_type",
 		},
 		{
 			"fieldname": "job_number",
@@ -79,7 +81,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Select",
 			"options": "\nNew Installation\nRe-erection\nAMC Spare\nReplacement\nBreakdown Emergency\nStock Replenishment",
 			"reqd": 1,
-			"insert_after": "job_name",
+			"insert_after": "sl_procurement_tab",
 		},
 		{
 			"fieldname": "required_at_site_by",

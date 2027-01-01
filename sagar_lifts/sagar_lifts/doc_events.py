@@ -666,6 +666,17 @@ def purchase_order_stamp_approval(doc, method=None):
 		doc.po_approval_date = today()
 
 
+def purchase_order_set_job_id(doc, method=None):
+	# PO made from a job's purchase request carries that job.
+	if doc.get("job_id"):
+		return
+	for mr in {row.material_request for row in doc.get("items") or [] if row.get("material_request")}:
+		if job_id := frappe.db.get_value("Material Request", mr, "job_id"):
+			doc.job_id = job_id
+			doc.job_name = frappe.db.get_value("Sales Order", job_id, "job_name")
+			return
+
+
 def purchase_receipt_set_job_id(doc, method=None):
 	if doc.job_id:
 		return
@@ -2150,3 +2161,9 @@ def bom_update_components_after_submit(doc, method=None):
 		return
 	doc.validate()
 	doc.flags.ignore_validate_update_after_submit = True
+
+
+def sales_order_copy_contact(doc, method=None):
+	"""Address & Contact tab shows the contact's number and email (read-only copies)."""
+	doc.sl_ac_contact_number = doc.contact_mobile or doc.contact_phone
+	doc.sl_ac_contact_email = doc.contact_email

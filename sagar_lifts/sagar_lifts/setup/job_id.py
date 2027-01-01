@@ -58,7 +58,11 @@ CUSTOM_FIELDS = {
 	# setup/purchase_invoice.py and setup/sales_invoice.py
 	"Contract": [_job_id_field("party_full_name")],
 	# each job's own BOM (doc_events.sales_order_create_bom_skeleton)
-	"BOM": [_job_id_field("project")],
+	"BOM": [
+		_job_id_field("project"),
+		_job_number_field(insert_after="job_id"),
+		_job_name_field(insert_after="job_number"),
+	],
 	# purchase requests raised from a job's BOM (automations.request_bom_material);
 	# blank on low-stock reorder requests, which aren't for one job
 	"Material Request": [
@@ -74,6 +78,12 @@ def setup_job_id_links():
 	frappe.db.delete("Custom Field", {"dt": "Delivery Note", "fieldname": "job_number"})
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 	frappe.clear_cache(doctype="Delivery Note")
+	# BOMs made before Job Number / Job Name existed (fetch_from only runs on save)
+	frappe.db.sql(
+		"""update `tabBOM` b join `tabSales Order` so on so.name = b.job_id
+		set b.job_number = so.job_number, b.job_name = so.job_name
+		where ifnull(b.job_name, '') = '' or ifnull(b.job_number, '') = ''"""
+	)
 	# requests already raised from a job's BOM: take the job from that BOM
 	frappe.db.sql(
 		"""update `tabMaterial Request` m
@@ -182,7 +192,7 @@ def unlock_bom_components():
 
 # Job ID (and the job's Project) belong with the item being made, not in More Info:
 # Company / Job ID / Item to Manufacture | Quantity / UOM / Project.
-BOM_MOVES = (("job_id", "company"), ("project", "uom"))
+BOM_MOVES = (("job_id", "company"), ("job_number", "job_id"), ("job_name", "job_number"), ("project", "uom"))
 
 
 def move_bom_job_fields():

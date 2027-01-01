@@ -8,7 +8,8 @@ install / migrate.
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-REINSTALL = 'eval:["Re-erection","Reinstalling of Construction Lift"].includes(doc.lift_type) || doc.lift_model=="Reinstalling"'
+# only ==, !=, &&, ||, ! — doc_events._depends_on_holds evaluates it in Python too
+REINSTALL = 'eval:doc.lift_type=="Re-erection" || doc.lift_type=="Reinstalling of Construction Lift" || doc.lift_model=="Reinstalling"'
 
 CUSTOM_FIELDS = {
 	"Sales Order": [
@@ -1403,6 +1404,35 @@ CUSTOM_FIELDS = {
 			"allow_on_submit": 1,
 			"insert_after": "billing_notes",
 		},
+		# --- Address & Contact tab: the contact's number and email ------------
+		# ERPNext's own contact fields sit in the Manufacturing tab's Contact
+		# section (a field shows in one place only), so this tab shows read-only
+		# copies, kept in step by doc_events.sales_order_copy_contact.
+		{
+			"fieldname": "sl_ac_contact_section",
+			"label": "Contact",
+			"fieldtype": "Section Break",
+			"insert_after": "contact_info",
+		},
+		{
+			"fieldname": "sl_ac_contact_number",
+			"label": "Contact Number",
+			"fieldtype": "Data",
+			"options": "Phone",
+			"read_only": 1,
+			"allow_on_submit": 1,
+			"insert_after": "sl_ac_contact_section",
+		},
+		{"fieldname": "sl_ac_contact_col", "fieldtype": "Column Break", "insert_after": "sl_ac_contact_number"},
+		{
+			"fieldname": "sl_ac_contact_email",
+			"label": "Contact Email",
+			"fieldtype": "Data",
+			"options": "Email",
+			"read_only": 1,
+			"allow_on_submit": 1,
+			"insert_after": "sl_ac_contact_col",
+		},
 	]
 }
 
@@ -1839,4 +1869,9 @@ def setup_sales_order_customization():
 		is_system_generated=True,
 	)
 
+	# orders saved before the Address & Contact copies existed
+	frappe.db.sql(
+		"""update `tabSales Order` set sl_ac_contact_number = coalesce(nullif(contact_mobile, ''), contact_phone),
+		sl_ac_contact_email = contact_email where ifnull(sl_ac_contact_number, '') = '' and ifnull(sl_ac_contact_email, '') = ''"""
+	)
 	frappe.clear_cache(doctype="Sales Order")

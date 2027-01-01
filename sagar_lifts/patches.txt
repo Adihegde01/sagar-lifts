@@ -84,4 +84,5 @@ sagar_lifts.patches.v1_0.assign_old_project_tasks
 sagar_lifts.patches.v1_0.po_approval_workflow #2026-12-30 SL Manufacturing drafts POs
 sagar_lifts.patches.v1_0.naming_series #2026-12-30 PI/SL 4-digit, series read-only
 sagar_lifts.patches.v1_0.delivery_note_challan_fields #2027-01-01 e-way bill decision by Accounts, signed challan upload + delivery executive
-sagar_lifts.patches.v1_0.job_id_links #2027-01-01 Job ID + Job Name on Material Request; hide its More Info and Connections tabs
+sagar_lifts.patches.v1_0.job_id_links #2027-01-01b Job ID + Job Name on Material Request, Job Number + Job Name on BOM; hide MR More Info and Connections tabs
+sagar_lifts.patches.v1_0.purchase_order_bill_fields #2027-01-01 Job ID / Job Name on the PO Details tab
