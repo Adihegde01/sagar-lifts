@@ -288,6 +288,8 @@ BASELINE_MASTER_GRID = {
 	# Same class of gap on the buying side — Purchase Order/Purchase Invoice
 	# resolve the supplier's payable account the same way.
 	"Supplier": {role: dict(read=1) for role in ALL_SL_ROLES},
+	# picked / fetched on Suppliers and Purchase Orders
+	"Supplier Group": {role: dict(read=1) for role in ALL_SL_ROLES},
 	# Needed by Sales Admin (and other SL roles) when making Quotations /
 	# Sales Orders / Invoices: company defaults, price lists, tax templates,
 	# cost centers, warehouses, and T&Cs.

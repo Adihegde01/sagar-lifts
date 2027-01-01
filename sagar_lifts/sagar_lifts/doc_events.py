@@ -258,9 +258,17 @@ PRODUCTION_TASKS = {
 }
 
 
+# Lift types are the Quotation's names now ("Construction Lift", ...); the older
+# order names ("Construction", "Permanent", "Re-erection") stay for old orders.
+PRODUCTION_LIFT_TYPES = ("Construction", "Construction Lift")  # built in-house (New Install)
+PERMANENT_LIFT_TYPES = (
+	"Permanent", "Passenger Lift", "Fire Evacuation Lift", "Home Lift", "Goods Lift", "Car Lift", "Dumb Waiter Lift",
+)
+
+
 def project_task_plan(order):
 	"""PROJECT_TASKS for this order; a step whose predecessor is skipped starts at once."""
-	if order.lift_type == "Construction":
+	if order.lift_type in PRODUCTION_LIFT_TYPES:
 		return PROJECT_TASKS
 	return [(s, r, None if a in PRODUCTION_TASKS else a) for s, r, a in PROJECT_TASKS if s not in PRODUCTION_TASKS]
 
@@ -346,7 +354,7 @@ def sales_order_create_project(doc, method=None):
 	frappe.db.set_value("Sales Order", doc.name, "project", project.name)
 
 
-BOM_LIFT_TYPES = ("Construction", "Permanent")
+BOM_LIFT_TYPES = PRODUCTION_LIFT_TYPES + PERMANENT_LIFT_TYPES
 
 
 def sales_order_create_bom_skeleton(doc, method=None):

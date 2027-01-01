@@ -8,7 +8,7 @@ install / migrate.
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-REINSTALL = 'eval:doc.lift_type=="Re-erection" || doc.lift_model=="Reinstalling"'
+REINSTALL = 'eval:["Re-erection","Reinstalling of Construction Lift"].includes(doc.lift_type) || doc.lift_model=="Reinstalling"'
 
 CUSTOM_FIELDS = {
 	"Sales Order": [

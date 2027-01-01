@@ -57,6 +57,7 @@ doctype_js = {
 	"Sales Invoice": "public/js/sales_invoice.js",
 	"Delivery Note": "public/js/delivery_note.js",
 	"BOM": "public/js/bom.js",
+	"Material Request": "public/js/material_request.js",
 }
 doctype_list_js = {"Quotation": "public/js/quotation_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -309,17 +310,23 @@ doc_events = {
 		"on_submit": "sagar_lifts.sagar_lifts.milestone_billing.payment_entry_sync_milestone_status",
 		"on_cancel": "sagar_lifts.sagar_lifts.milestone_billing.payment_entry_sync_milestone_status",
 	},
+	"Material Request": {
+		"on_submit": "sagar_lifts.sagar_lifts.automations.material_request_submitted_alert",
+	},
 	"Purchase Order": {
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.purchase_order_stamp_approval",
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
+		"on_update": "sagar_lifts.sagar_lifts.automations.purchase_order_approval_alerts",
+		"on_update_after_submit": "sagar_lifts.sagar_lifts.automations.purchase_order_approval_alerts",
 	},
 	"Purchase Receipt": {
 		"validate": [
 			"sagar_lifts.sagar_lifts.doc_events.purchase_receipt_set_job_id",
 			"sagar_lifts.sagar_lifts.doc_events.validate_conditional_mandatory",
 		],
+		"on_submit": "sagar_lifts.sagar_lifts.automations.purchase_receipt_material_received",
 	},
 	"Purchase Invoice": {
 		"validate": [

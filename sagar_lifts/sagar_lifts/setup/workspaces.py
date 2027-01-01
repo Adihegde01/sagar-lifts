@@ -83,6 +83,8 @@ WORKSPACES = {
 		[
 			("Sales Order", "Sales Orders"),
 			("BOM", "Bills of Material"),
+			# raised from the job BOM's Request Material button
+			("Material Request", "Material Requests"),
 			("Purchase Order", "Purchase Orders"),
 			# job steps (doc_events.PROJECT_TASKS); the Project itself isn't needed here
 			("Task", "Tasks"),

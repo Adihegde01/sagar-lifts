@@ -59,6 +59,12 @@ CUSTOM_FIELDS = {
 	"Contract": [_job_id_field("party_full_name")],
 	# each job's own BOM (doc_events.sales_order_create_bom_skeleton)
 	"BOM": [_job_id_field("project")],
+	# purchase requests raised from a job's BOM (automations.request_bom_material);
+	# blank on low-stock reorder requests, which aren't for one job
+	"Material Request": [
+		_job_id_field("material_request_type"),
+		_job_name_field(insert_after="job_id"),
+	],
 }
 
 
@@ -68,6 +74,15 @@ def setup_job_id_links():
 	frappe.db.delete("Custom Field", {"dt": "Delivery Note", "fieldname": "job_number"})
 	create_custom_fields(CUSTOM_FIELDS, ignore_validate=True)
 	frappe.clear_cache(doctype="Delivery Note")
+	# requests already raised from a job's BOM: take the job from that BOM
+	frappe.db.sql(
+		"""update `tabMaterial Request` m
+		join `tabMaterial Request Item` i on i.parent = m.name
+		join `tabBOM` b on b.name = i.bom_no and ifnull(b.job_id, '') != ''
+		join `tabSales Order` so on so.name = b.job_id
+		set m.job_id = b.job_id, m.job_name = so.job_name
+		where ifnull(m.job_id, '') = ''"""
+	)
 	hide_bom_configuration_tab()
 
 
@@ -114,6 +129,28 @@ def hide_bom_configuration_tab():
 		)
 	move_bom_job_fields()
 	unlock_bom_components()
+	hide_material_request_tabs()
+
+
+# Material Request: More Info (status %, print settings, work order refs) and
+# Connections aren't used. The status still shows beside the title. Sections are
+# hidden with the tab so their fields don't fall into the Details tab.
+MATERIAL_REQUEST_HIDDEN = ("more_info_tab", "status_section", "printing_details", "reference", "connections_tab")
+
+
+def hide_material_request_tabs():
+	for fieldname in MATERIAL_REQUEST_HIDDEN:
+		frappe.make_property_setter(
+			{
+				"doctype": "Material Request",
+				"doctype_or_field": "DocField",
+				"fieldname": fieldname,
+				"property": "hidden",
+				"value": "1",
+				"property_type": "Check",
+			},
+			is_system_generated=True,
+		)
 	frappe.clear_cache(doctype="BOM")
 
 

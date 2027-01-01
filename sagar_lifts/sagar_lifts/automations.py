@@ -124,6 +124,8 @@ def request_bom_material(bom):
 	) or frappe.db.get_value("Warehouse", {"company": doc.company, "is_group": 0})
 	mr = frappe.new_doc("Material Request")
 	mr.update({
+		"job_id": doc.job_id,
+		"job_name": frappe.db.get_value("Sales Order", doc.job_id, "job_name"),
 		"material_request_type": "Purchase",
 		"company": doc.company,
 		"schedule_date": add_days(today(), 7),
@@ -140,8 +142,19 @@ def request_bom_material(bom):
 		})
 	mr.insert(ignore_permissions=True)
 	mr.add_comment("Info", _("Shortfall for BOM {0} ({1})").format(doc.name, doc.job_id))
-	_notify(["SL Stores"], f"Material Request {mr.name} — stock short for BOM {doc.name}", "Material Request", mr.name)
+	_notify(["SL Stores", "SL Admin"], f"Material Request {mr.name} — {doc.job_id} ({mr.job_name or ''}) — stock short for BOM {doc.name}", "Material Request", mr.name)
 	return {"name": mr.name, "items": len(rows)}
+
+
+def material_request_submitted_alert(doc, method=None):
+	"""Request approved: Stores raises the PO; whoever asked for it is told too.
+	Low-stock reorder requests have their own alert."""
+	if doc.material_request_type != "Purchase" or doc.get("auto_created_via_reorder"):
+		return
+	requester = doc.owner if doc.owner not in ("Administrator", frappe.session.user) else None
+	job = f" — {doc.job_id}" if doc.get("job_id") else ""
+	_notify(["SL Stores"], f"Material Request {doc.name} approved{job} — raise the Purchase Order ({len(doc.items)} item(s))",
+		"Material Request", doc.name, extra_users=[requester])
 
 
 # --- Row 7: Signed challan returned -> order moves to Installation ---------
@@ -203,7 +216,9 @@ def sales_order_on_confirm(doc, method=None):
 	pi = _raise_milestone_pi(doc, "advance", notify=False)
 	# Production order (the job's BOM) for New Install only, copied from the
 	# model's template BOM. No template -> no empty shell; Manufacturing uses Create BOM.
-	if doc.lift_type == "Construction" and doc.lift_model and frappe.db.get_value(
+	from sagar_lifts.sagar_lifts.doc_events import PRODUCTION_LIFT_TYPES
+
+	if doc.lift_type in PRODUCTION_LIFT_TYPES and doc.lift_model and frappe.db.get_value(
 		"BOM", {"item": doc.lift_model, "is_default": 1, "docstatus": 1}
 	):
 		from sagar_lifts.sagar_lifts.doc_events import sales_order_create_bom_skeleton
@@ -216,7 +231,7 @@ def sales_order_on_confirm(doc, method=None):
 		+ (f"Advance PI {pi.name} drafted, review and submit" if pi else "raise the Advance PI"), "Sales Order", doc.name)
 	bom = frappe.db.get_value("Sales Order", doc.name, "job_bom")
 	_notify(["SL Manufacturing"], f"New Order Confirmed — {doc.name} ({job}) — {doc.lift_model or doc.lift_type or ''}"
-		+ (f" — Job BOM {bom} drafted, review it" if bom else " — use Create BOM on the order" if doc.lift_type == "Construction" else ""),
+		+ (f" — Job BOM {bom} drafted, review it" if bom else " — use Create BOM on the order" if doc.lift_type in PRODUCTION_LIFT_TYPES else ""),
 		"Sales Order", doc.name)
 
 
@@ -575,3 +590,35 @@ def delivery_note_signed_challan_check(doc, method=None):
 		frappe.throw(_("Before marking the signed challan received, fill in: {0}").format(", ".join(missing)),
 			title=_("Signed challan incomplete"))
 	doc.signed_challan_scanned = 1
+
+
+# --- Purchase Order approval + material receipt alerts ---------------------
+
+
+def purchase_order_approval_alerts(doc, method=None):
+	"""PO sent for approval -> SL Admin approves; approved -> Stores sends it."""
+	if not doc.has_value_changed("po_approval_status"):
+		return
+	what = f"{doc.name} — {doc.supplier_name or doc.supplier}, {frappe.format_value(doc.grand_total, {'fieldtype': 'Currency'})}"
+	if doc.po_approval_status == "Pending Approval":
+		_notify(["SL Admin"], f"Purchase Order waiting for your approval — {what}", "Purchase Order", doc.name)
+	elif doc.po_approval_status == "Approved":
+		_notify(["SL Stores"], f"Purchase Order approved — send it to the supplier — {what}", "Purchase Order", doc.name)
+
+
+def purchase_receipt_material_received(doc, method=None):
+	"""Material received against a job's purchase request -> tell Manufacturing,
+	and whether the job BOM is now fully in stock (it can't be submitted before)."""
+	requests = {i.material_request for i in doc.items if i.get("material_request")}
+	jobs = {j for j in (frappe.db.get_value("Material Request", r, "job_id") for r in requests) if j}
+	if doc.get("job_id"):  # GRN's own Job ID (from its Purchase Order)
+		jobs.add(doc.job_id)
+	for job in jobs:
+		bom = frappe.db.get_value("Sales Order", job, "job_bom")
+		state = ""
+		if bom and frappe.db.get_value("BOM", bom, "docstatus") == 0:
+			short = _bom_shortfall(frappe.get_doc("BOM", bom))
+			state = (f" — {len(short)} item(s) on BOM {bom} still short" if short
+				else f" — everything on BOM {bom} is in stock, submit the BOM")
+		_notify(["SL Manufacturing"], f"Material received — {job} ({frappe.db.get_value('Sales Order', job, 'job_name') or ''}) — GRN {doc.name}{state}",
+			"BOM" if bom else "Sales Order", bom or job)
